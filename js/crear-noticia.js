@@ -115,8 +115,6 @@
     return url ? new Delta().insert({ "video-incrustado": url }) : new Delta();
   });
 
-  var videosInsertados = document.getElementById("videos-insertados");
-
   function prepararParrafoDebajo(indice, origen) {
     var siguiente = indice + 1;
     if (typeof editor.getContents(siguiente, 1).ops[0]?.insert !== "string") {
@@ -136,50 +134,36 @@
     return blot ? prepararParrafoDebajo(editor.getIndex(blot), origen) : posicionDeInsercion();
   }
 
-  function actualizarListaVideos() {
-    var posicion = 0;
-    var numero = 0;
-    videosInsertados.replaceChildren();
-    editor.getContents().ops.forEach(function (op) {
-      var valor = op.insert;
-      var esVideo = valor?.["video-noticia"] || valor?.["video-incrustado"];
-      if (esVideo) {
-        numero++;
-        var inicio = posicion;
-        var fila = document.createElement("li");
-        var quitar = document.createElement("button");
-        quitar.type = "button";
-        quitar.className = "btn btn-ghost btn-sm";
-        quitar.textContent = "Quitar video " + numero;
-        quitar.addEventListener("click", function () {
-          if (subiendoMultimedia) return;
-          editor.deleteText(inicio, 1, "user");
-          editor.setSelection(Math.min(inicio, editor.getLength() - 1));
-        });
-        var escribir = document.createElement("button");
-        escribir.type = "button";
-        escribir.className = "btn btn-ghost btn-sm";
-        escribir.textContent = "Escribir debajo del video " + numero;
-        escribir.addEventListener("click", function () {
-          if (subiendoMultimedia) return;
-          editor.setSelection(prepararParrafoDebajo(inicio, "user"));
-        });
-        fila.appendChild(escribir);
-        if (valor["video-incrustado"]) {
-          var ver = document.createElement("a");
-          ver.className = "btn btn-ghost btn-sm";
-          ver.href = window.NoticiaMedia.enlaceParaVerVideo(esVideo);
-          ver.target = "_blank";
-          ver.rel = "noopener noreferrer";
-          ver.textContent = "Abrir video " + numero;
-          fila.appendChild(ver);
-        }
-        fila.appendChild(quitar);
-        videosInsertados.appendChild(fila);
-      }
-      posicion += typeof valor === "string" ? valor.length : 1;
-    });
+  function esVideoInsertado(valor) {
+    return Boolean(valor?.["video-noticia"] || valor?.["video-incrustado"]);
   }
+
+  function asegurarParrafosTrasVideos() {
+    var posicion = 0;
+    var videos = [];
+    editor.getContents().ops.forEach(function (op) {
+      if (esVideoInsertado(op.insert)) videos.push(posicion);
+      posicion += typeof op.insert === "string" ? op.insert.length : 1;
+    });
+    for (var i = videos.length - 1; i >= 0; i--) {
+      prepararParrafoDebajo(videos[i], "api");
+    }
+  }
+
+  editor.root.addEventListener("keydown", function (evento) {
+    if (evento.key !== "Backspace" && evento.key !== "Delete") return;
+    if (evento.isComposing || evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+    var rango = editor.getSelection();
+    if (!rango || rango.length) return;
+    var indice = evento.key === "Backspace" ? rango.index - 1 : rango.index;
+    if (indice < 0) return;
+    var contenido = editor.getContents(indice, 1).ops[0]?.insert;
+    if (!esVideoInsertado(contenido)) return;
+    evento.preventDefault();
+    evento.stopImmediatePropagation();
+    editor.deleteText(indice, 1, "user");
+    editor.setSelection(Math.min(indice, editor.getLength() - 1));
+  }, true);
 
   editor.root.addEventListener("error", function (evento) {
     if (evento.target.tagName !== "VIDEO") return;
@@ -197,7 +181,6 @@
     if (!Array.from(editor.root.querySelectorAll("video")).some(function (video) { return video.error; })) {
       document.getElementById("estado-video-redaccion").textContent = "";
     }
-    actualizarListaVideos();
   });
 
   function showToast(title, message, type) {
@@ -1014,7 +997,8 @@
       }
 
       if (data.contenido) {
-        editor.clipboard.dangerouslyPasteHTML(window.NoticiaMedia.prepararContenido(data.contenido, true));
+        editor.clipboard.dangerouslyPasteHTML(window.NoticiaMedia.prepararContenido(data.contenido));
+        asegurarParrafosTrasVideos();
         var text = editor.getText().trim();
         var words = text ? text.split(/\s+/).filter(Boolean).length : 0;
         var minutes = Math.max(1, Math.ceil(words / 200));

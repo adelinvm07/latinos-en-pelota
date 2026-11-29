@@ -49,8 +49,16 @@ window.NoticiaMedia = (function () {
   function configurarVideoIncrustado(nodo, url) {
     nodo.setAttribute("data-video-url", url);
     if (window.location.protocol === "file:" && url.startsWith("https://www.youtube-nocookie.com/")) {
-      nodo.classList.add("video-sin-vista-local");
-      nodo.srcdoc = '<!doctype html><html lang="es"><meta charset="utf-8"><p style="font:16px system-ui;text-align:center;margin:20px">Video de YouTube · vista local</p></html>';
+      var id = url.split("/").pop();
+      var miniatura = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+      nodo.srcdoc = '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
+        'html,body{height:100%;margin:0;background:#111827}' +
+        'a{position:relative;display:grid;height:100%;place-items:center;color:white;text-decoration:none}' +
+        'img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}' +
+        'span{position:relative;padding:.35em .65em;border-radius:.25em;background:#b91c1c;font:700 clamp(14px,5vw,24px) system-ui}' +
+        '</style></head><body><a target="_blank" rel="noopener noreferrer" href="' +
+        enlaceParaVerVideo(url) + '"><img src="' + miniatura + '" alt=""><span>▶ Ver en YouTube</span></a></body></html>';
     } else {
       nodo.src = url;
     }
@@ -70,7 +78,7 @@ window.NoticiaMedia = (function () {
       .replace(/"/g, "&quot;");
   }
 
-  function prepararContenido(contenido, paraEdicion) {
+  function prepararContenido(contenido) {
     var texto = contenido || "";
     if (!/<\/?[a-z][\s\S]*>/i.test(texto)) {
       return texto.split(/\n{2,}/).map(function (p) {
@@ -92,15 +100,6 @@ window.NoticiaMedia = (function () {
     function agregarVideoIncrustado(destino, url) {
       var reproductor = document.createElement("iframe");
       configurarVideoIncrustado(reproductor, url);
-      if (!paraEdicion && reproductor.classList.contains("video-sin-vista-local")) {
-        var enlace = document.createElement("a");
-        enlace.href = enlaceParaVerVideo(url);
-        enlace.textContent = "Ver video en YouTube";
-        enlace.target = "_blank";
-        enlace.rel = "noopener noreferrer";
-        destino.appendChild(enlace);
-        return;
-      }
       destino.appendChild(reproductor);
     }
 

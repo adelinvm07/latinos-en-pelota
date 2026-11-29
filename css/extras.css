@@ -680,26 +680,6 @@ article.story .media video {
   background: #111827;
 }
 
-#videos-insertados {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0;
-  list-style: none;
-}
-
-#videos-insertados:empty, #estado-video-redaccion:empty {
+#estado-video-redaccion:empty {
   display: none;
-}
-
-.ql-editor iframe.ql-video-incrustado.video-sin-vista-local {
-  aspect-ratio: auto;
-  height: 70px;
-  background: #edf2f7;
-}
-
-#videos-insertados li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
