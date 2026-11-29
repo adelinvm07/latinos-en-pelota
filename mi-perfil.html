@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi perfil | Latinos en Pelota</title>
+  <link rel="icon" href="assets/Logo latinos .png">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/extras.css">
+</head>
+<body>
+  <main class="login-wrapper">
+    <div class="login-card">
+      <h1>Mi perfil</h1>
+      <p class="login-sub">Elige el nombre público que aparecerá en tus noticias y en los comentarios que escribas a partir de ahora.</p>
+      <form id="formPerfil" style="text-align:left;">
+        <div class="form-group">
+          <label class="form-label" for="nombrePerfil">Nombre público</label>
+          <input class="input-control" id="nombrePerfil" name="nombre" autocomplete="nickname" minlength="2" maxlength="40" required disabled>
+        </div>
+        <button class="btn btn-primary" id="guardarPerfil" type="submit" disabled>Guardar nombre</button>
+      </form>
+      <p id="estadoPerfil" role="status" aria-live="polite">Cargando perfil…</p>
+      <p class="priv-login"><a id="volverPerfil" href="latinos-en-pelota.html">Volver al portal</a></p>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/consentimiento.js"></script>
+  <script src="js/perfil.js"></script>
+</body>
+</html>
