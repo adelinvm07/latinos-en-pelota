@@ -32,6 +32,7 @@
             </div>
         </div>
 
+        <a href="mi-perfil.html" class="nav-item">Mi perfil</a>
         <a href="Panel-de-admin.html" class="nav-item">
             <span>← Volver al Dashboard</span>
         </a>
@@ -91,9 +92,10 @@
                     <button type="button" class="btn btn-primary" id="btn-publicar">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                         <span id="btn-publicar-label">Publicar Noticia</span>
-                        <button type="button" class="btn btn-cancelar" onclick="window.location.href='Panel-de-admin.html?seccion=noticias'" id="btn-cancelar">Cancelar</button>
+                        <button type="button" class="btn btn-cancelar" id="btn-cancelar">Cancelar</button>
                     </button>
                 </div>
+                        <p id="aviso-nombre-autor" hidden>Para firmar la noticia, guarda tu nombre público en <a href="mi-perfil.html">Mi perfil</a>.</p>
             </div>
 
             <form id="form-noticia" class="editor-layout">
@@ -146,6 +148,17 @@
                             </label>
 
                             <div id="editor-contenido"></div>
+                            <div class="media-tabs" style="margin-top:12px;">
+                                <button type="button" class="media-tab" id="insertar-fotos">Añadir fotos o GIF</button>
+                                <button type="button" class="media-tab" id="insertar-imagen-url">Insertar enlace de imagen</button>
+                                <button type="button" class="media-tab" id="insertar-videos">Añadir videos al texto</button>
+                                <button type="button" class="media-tab" id="insertar-video-url">Insertar enlace de video</button>
+                            </div>
+                            <input type="file" id="archivos-cuerpo" multiple hidden>
+                            <p class="form-hint" data-limite-multimedia>Máximo de subida del editor: 50 MB por archivo.</p>
+                            <p id="estado-multimedia" class="form-hint" role="status"></p>
+                            <p id="estado-video-redaccion" class="form-hint" role="status"></p>
+                            <ul id="videos-insertados" aria-label="Videos insertados"></ul>
 
                             <div class="editor-wordcount">
                                 <span id="word-count">0 palabras</span>
@@ -165,7 +178,7 @@
                                 Estado de Publicación
                             </span>
                         </div>
-                    <div class="panel" style="padding:20px;">
+                    <div class="panel" id="panel-destacada" style="padding:20px;">
                         <div class="panel-header" style="margin-bottom:12px;">
                             <span class="panel-title">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -224,7 +237,7 @@
                         <div class="panel-header" style="margin-bottom:12px;">
                             <span class="panel-title">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                                Imagen de Portada
+                                Portada
                             </span>
                         </div>
 
@@ -236,24 +249,32 @@
                         <div id="media-mode-upload">
                             <div class="image-uploader-box" id="dropzone">
                                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" style="margin:0 auto 8px;display:block;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                <p style="font-size:13px;font-weight:600;margin-bottom:4px;color:#fff;">Haz clic o arrastra una imagen</p>
-                                <p style="font-size:11.5px;color:var(--text-muted);">PNG, JPG o WEBP recomendada</p>
-                                <input type="file" id="imagen-file" accept="image/*" style="display:none;">
+                                <p style="font-size:13px;font-weight:600;margin-bottom:4px;color:#fff;">Haz clic o arrastra una foto o un video</p>
+                                <p style="font-size:11.5px;color:var(--text-muted);">Fotos JPG, PNG, GIF, WebP o AVIF · Videos MP4, WebM u Ogg</p>
+                                <p class="form-hint" data-limite-multimedia>Máximo de subida del editor: 50 MB por archivo.</p>
+                                <input type="file" id="imagen-file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif,video/mp4,video/webm,video/ogg" style="display:none;">
                             </div>
                         </div>
 
                         <div id="media-mode-url" style="display:none;">
+                            <label class="form-label" for="tipo-portada-url">Tipo de portada</label>
+                            <select class="input-control" id="tipo-portada-url">
+                                <option value="img">Foto</option>
+                                <option value="video">Video</option>
+                            </select>
+                            <label class="form-label" for="imagen-url-input">Enlace de portada</label>
                             <input
                                 type="url"
                                 id="imagen-url-input"
                                 class="input-control"
                                 placeholder="https://ejemplo.com/foto-estadio.jpg"
                             >
-                            <span class="form-hint" style="margin-top:4px;display:block;">Pega el enlace directo a una imagen de la web.</span>
+                            <span class="form-hint" style="margin-top:4px;display:block;">Pega un enlace directo a una imagen, GIF o archivo de video (MP4, WebM u Ogg).</span>
                         </div>
 
                         <div class="image-preview-wrapper" id="preview-wrapper" style="display:none;">
-                            <img id="preview-img-element" src="" alt="Vista previa de portada">
+                            <img id="preview-img-element" alt="Vista previa de portada" hidden>
+                            <video id="preview-video-element" controls playsinline preload="metadata" hidden></video>
                             <div class="image-preview-overlay">
                                 <button type="button" class="btn btn-sm btn-ghost" id="btn-quitar-imagen" style="background:rgba(0,0,0,0.7);color:#fff;border:none;">
                                     ✕ Quitar
@@ -285,7 +306,8 @@
                 <div class="preview-meta">
                     Redacción Latinos en Pelota · <span id="pv-fecha">Hoy</span>
                 </div>
-                <img id="pv-imagen" class="preview-img" src="" alt="Imagen de portada" style="display:none;">
+                <img id="pv-imagen" class="preview-img" alt="Foto de portada" hidden>
+                <video id="pv-video" controls playsinline preload="metadata" hidden></video>
                 <div class="preview-body" id="pv-contenido">
                     <p>Contenido del artículo...</p>
                 </div>
@@ -334,6 +356,7 @@
 <script src="js/supabase-config.js"></script>
 <script src="js/consentimiento.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+<script src="js/media-noticias.js"></script>
 <script src="js/crear-noticia.js"></script>
 
 </body>

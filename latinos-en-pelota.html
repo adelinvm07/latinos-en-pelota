@@ -21,7 +21,7 @@
   </div>
   <div class="header-right">
    <div class="date" id="fecha-hoy">Cargando fecha...</div>
-   <a href="Panel-de-admin.html" id="btnPanelAdmin" style="display: none; font-size:13px;color:var(--yellow);padding:6px 12px;border:1px solid rgba(242,193,78,0.4);border-radius:4px;font-weight:600;">Panel Admin</a>
+   <a href="Panel-de-admin.html" id="btnPanelAdmin" style="font-size:13px;color:var(--yellow);padding:6px 12px;border:1px solid rgba(242,193,78,0.4);border-radius:4px;font-weight:600;">Iniciar sesión</a>
   </div>
 </header>
 
@@ -65,11 +65,13 @@
 
 <footer>
   © 2026 Portal deportivo · Todos los derechos reservados<br>
-  <a href="Panel-de-admin.html" id="enlaceCuenta">Iniciar sesión</a> · <a href="politica-de-privacidad.html">Política de privacidad</a> · <a href="politica-de-privacidad.html#cookies">Cookies</a>
+  <a href="Panel-de-admin.html" id="enlaceCuenta">Iniciar sesión</a><span id="salidaCuenta" hidden> · <a href="mi-perfil.html">Mi perfil</a> · <a href="latinos-en-pelota.html" id="cerrarSesion">Cerrar sesión</a></span> · <a href="politica-de-privacidad.html">Política de privacidad</a> · <a href="politica-de-privacidad.html#cookies">Cookies</a>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js"></script>
 <script src="js/consentimiento.js"></script>
+<script src="js/media-noticias.js"></script>
 <script src="js/buscador.js"></script>
+<script src="js/cuenta.js"></script>
 </body>
 </html>

@@ -206,3 +206,15 @@ For a custom deployment, ensure your Supabase instance contains the following re
 ## 📄 License & Attribution
 
 This project is developed for sports journalism and editorial operations under the **Latinos en Pelota** brand. All rights reserved © 2026.
+
+## Rol de editor y autoría
+
+Aplica la migración `supabase/migrations/20261129000100_editores_y_autoria.sql` en Supabase antes de publicar el frontend. La migración usa la tabla `public.noticias`, el bucket `imagenes` y la función administrativa `public.listar_usuarios()` existentes.
+
+En **Panel de Administración → Usuarios**, un administrador puede dar o quitar el rol de editor. La cuenta debe renovar su sesión para que el cambio aparezca en el panel. Un editor puede leer noticias públicas y gestionar sus propios borradores y publicaciones. La firma se toma del nombre de su perfil al crear la noticia. Las noticias anteriores a la migración conservan la firma «Redacción» mientras no se les asigne un autor.
+
+El **Panel de Edición** permite ver noticias públicas, editar noticias propias y moderar sus comentarios. Aplica después la migración `supabase/migrations/20261129000200_moderacion_editores.sql` para habilitar la moderación. Los comentarios nuevos se publican tras su aprobación. Rechazar un comentario lo oculta y permite aprobarlo más adelante.
+
+## Fotos y videos en noticias
+
+Aplica `supabase/migrations/20261129000600_multimedia_noticias.sql` antes de publicar el frontend. La portada admite una foto o un video. Desde la redacción se pueden insertar varios archivos dentro del texto. Para videos por URL, usa un enlace directo a un archivo MP4, WebM u Ogg. Las subidas usan el bucket público `imagenes` y sus límites de tamaño.

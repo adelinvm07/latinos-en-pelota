@@ -21,6 +21,8 @@
   var inputImagenUrl = document.getElementById("imagen-url-input");
   var previewWrapper = document.getElementById("preview-wrapper");
   var previewImgElement = document.getElementById("preview-img-element");
+  var previewVideoElement = document.getElementById("preview-video-element");
+  var tipoPortadaUrl = document.getElementById("tipo-portada-url");
   var btnQuitarImagen = document.getElementById("btn-quitar-imagen");
 
   var optPublicado = document.getElementById("opt-publicado");
@@ -29,10 +31,53 @@
 
   var archivoImagenSeleccionado = null;
   var urlImagenIngresada = "";
+  var tipoPortada = "img";
+  var urlTemporalPortada = "";
+  var subiendoMultimedia = false;
 
   var params = new URLSearchParams(window.location.search);
   var noticiaId = params.get("id");
   var noticiaOriginal = null;
+  var editorId = null;
+  var nombreAutor = "";
+  var panelNoticias = "Panel-de-admin.html?seccion=noticias";
+
+  var BlockEmbed = Quill.import("blots/block/embed");
+  class VideoNoticia extends BlockEmbed {
+    static create(valor) {
+      var nodo = super.create();
+      var url = window.NoticiaMedia.urlSegura(valor, "video");
+      if (url) nodo.setAttribute("src", url);
+      nodo.controls = true;
+      nodo.preload = "metadata";
+      nodo.playsInline = true;
+      return nodo;
+    }
+
+    static value(nodo) {
+      return nodo.getAttribute("src") || "";
+    }
+  }
+  VideoNoticia.blotName = "video-noticia";
+  VideoNoticia.tagName = "VIDEO";
+  Quill.register(VideoNoticia);
+
+  class VideoIncrustado extends BlockEmbed {
+    static create(valor) {
+      var nodo = super.create();
+      var url = window.NoticiaMedia.urlVideoIncrustado(valor);
+      if (url) window.NoticiaMedia.configurarVideoIncrustado(nodo, url);
+      return nodo;
+    }
+
+    static value(nodo) {
+      return nodo.getAttribute("data-video-url") || nodo.getAttribute("src") || "";
+    }
+  }
+  VideoIncrustado.blotName = "video-incrustado";
+  VideoIncrustado.tagName = "IFRAME";
+  VideoIncrustado.className = "ql-video-incrustado";
+  Quill.register(VideoIncrustado);
 
   var editor = new Quill("#editor-contenido", {
     theme: "snow",
@@ -48,6 +93,100 @@
     }
   });
 
+  var ultimaSeleccion = null;
+  editor.on("selection-change", function (rango) {
+    if (rango) ultimaSeleccion = rango.index;
+  });
+
+  function posicionDeInsercion() {
+    return Math.min(editor.getSelection()?.index ?? ultimaSeleccion ?? editor.getLength() - 1, editor.getLength() - 1);
+  }
+
+  var Delta = Quill.import("delta");
+  editor.clipboard.addMatcher("VIDEO", function (nodo) {
+    var url = window.NoticiaMedia.urlSegura(nodo.getAttribute("src"), "video");
+    var incrustado = window.NoticiaMedia.urlVideoIncrustado(url);
+    if (incrustado) return new Delta().insert({ "video-incrustado": incrustado });
+    return url ? new Delta().insert({ "video-noticia": url }) : new Delta();
+  });
+
+  editor.clipboard.addMatcher("IFRAME", function (nodo) {
+    var url = window.NoticiaMedia.urlVideoIncrustado(nodo.getAttribute("data-video-url") || nodo.getAttribute("src"));
+    return url ? new Delta().insert({ "video-incrustado": url }) : new Delta();
+  });
+
+  var videosInsertados = document.getElementById("videos-insertados");
+
+  function prepararParrafoDebajo(indice, origen) {
+    var siguiente = indice + 1;
+    if (typeof editor.getContents(siguiente, 1).ops[0]?.insert !== "string") {
+      editor.insertText(siguiente, "\n", origen);
+    }
+    return Math.min(siguiente, editor.getLength() - 1);
+  }
+
+  function insertarVideoEnTexto(posicion, formato, url, origen) {
+    var selector = "video, iframe.ql-video-incrustado";
+    var existentes = new Set(editor.root.querySelectorAll(selector));
+    editor.insertEmbed(posicion, formato, url, origen);
+    var nuevo = Array.from(editor.root.querySelectorAll(selector)).find(function (nodo) {
+      return !existentes.has(nodo);
+    });
+    var blot = nuevo && Quill.find(nuevo);
+    return blot ? prepararParrafoDebajo(editor.getIndex(blot), origen) : posicionDeInsercion();
+  }
+
+  function actualizarListaVideos() {
+    var posicion = 0;
+    var numero = 0;
+    videosInsertados.replaceChildren();
+    editor.getContents().ops.forEach(function (op) {
+      var valor = op.insert;
+      var esVideo = valor?.["video-noticia"] || valor?.["video-incrustado"];
+      if (esVideo) {
+        numero++;
+        var inicio = posicion;
+        var fila = document.createElement("li");
+        var quitar = document.createElement("button");
+        quitar.type = "button";
+        quitar.className = "btn btn-ghost btn-sm";
+        quitar.textContent = "Quitar video " + numero;
+        quitar.addEventListener("click", function () {
+          if (subiendoMultimedia) return;
+          editor.deleteText(inicio, 1, "user");
+          editor.setSelection(Math.min(inicio, editor.getLength() - 1));
+        });
+        var escribir = document.createElement("button");
+        escribir.type = "button";
+        escribir.className = "btn btn-ghost btn-sm";
+        escribir.textContent = "Escribir debajo del video " + numero;
+        escribir.addEventListener("click", function () {
+          if (subiendoMultimedia) return;
+          editor.setSelection(prepararParrafoDebajo(inicio, "user"));
+        });
+        fila.appendChild(escribir);
+        if (valor["video-incrustado"]) {
+          var ver = document.createElement("a");
+          ver.className = "btn btn-ghost btn-sm";
+          ver.href = window.NoticiaMedia.enlaceParaVerVideo(esVideo);
+          ver.target = "_blank";
+          ver.rel = "noopener noreferrer";
+          ver.textContent = "Abrir video " + numero;
+          fila.appendChild(ver);
+        }
+        fila.appendChild(quitar);
+        videosInsertados.appendChild(fila);
+      }
+      posicion += typeof valor === "string" ? valor.length : 1;
+    });
+  }
+
+  editor.root.addEventListener("error", function (evento) {
+    if (evento.target.tagName !== "VIDEO") return;
+    document.getElementById("estado-video-redaccion").textContent =
+      "No se pudo reproducir un video. Prueba con un archivo MP4, WebM u Ogg o con un enlace de YouTube o Vimeo.";
+  }, true);
+
   editor.on("text-change", function () {
     var text = editor.getText().trim();
     var words = text ? text.split(/\s+/).filter(Boolean).length : 0;
@@ -55,6 +194,10 @@
 
     if (wordCountEl) wordCountEl.textContent = words + (words === 1 ? " palabra" : " palabras");
     if (readTimeEl) readTimeEl.textContent = minutes + " min de lectura estimada";
+    if (!Array.from(editor.root.querySelectorAll("video")).some(function (video) { return video.error; })) {
+      document.getElementById("estado-video-redaccion").textContent = "";
+    }
+    actualizarListaVideos();
   });
 
   function showToast(title, message, type) {
@@ -173,7 +316,7 @@
       selectCategoria.innerHTML = '<option value="" disabled selected>Selecciona una categoría deportiva</option>';
 
       if (!data || data.length === 0) {
-        selectCategoria.innerHTML = '<option value="" disabled selected>⚠️ No hay categorías en Supabase (usa + Nueva)</option>';
+        selectCategoria.innerHTML = '<option value="" disabled selected>No hay categorías disponibles</option>';
         return;
       }
 
@@ -189,7 +332,7 @@
     } catch (err) {
       console.error("Error al cargar categorías:", err);
       selectCategoria.innerHTML = '<option value="" disabled selected>Error al cargar categorías</option>';
-      showToast("Error de Conexión", "No se pudieron cargar las categorías de Supabase. Revisa permisos RLS.", "error");
+      showToast("Categorías", "No se pudieron cargar las categorías. Inténtalo de nuevo.", "error");
     }
   }
 
@@ -235,14 +378,16 @@
         if (error) throw error;
 
         var nuevaCatId = data && data[0] ? data[0].id : null;
-        showToast("Categoría Creada", 'Se agregó "' + nombre + '" a Supabase.', "success");
+        showToast("Categoría Creada", 'Se agregó "' + nombre + '".', "success");
         cerrarModalCatRapida();
         await cargarCategorias(nuevaCatId);
       } catch (err) {
         console.error("Error al crear categoría rápida:", err);
-        var msg = err.message || "Error al crear categoría.";
+        var msg = "No se pudo crear la categoría. Inténtalo de nuevo.";
         if (err.code === "42501") {
-          msg = "Permiso denegado por políticas RLS en Supabase. Ejecuta supabase-setup.sql.";
+          msg = "Tu cuenta necesita permisos de administrador para crear categorías.";
+        } else if (err.code === "23505") {
+          msg = "Ya existe una categoría con ese nombre.";
         }
         errorCatRapida.textContent = msg;
         errorCatRapida.style.display = "block";
@@ -297,88 +442,232 @@
     }
   });
 
-  inputImagenUrl.addEventListener("input", function () {
-    var url = inputImagenUrl.value.trim();
-    if (url) {
-      archivoImagenSeleccionado = null;
-      urlImagenIngresada = url;
-      previewImgElement.src = url;
-      previewWrapper.style.display = "block";
-    } else {
-      urlImagenIngresada = "";
-      previewWrapper.style.display = "none";
+  inputImagenUrl.addEventListener("input", actualizarPortadaPorUrl);
+  tipoPortadaUrl.addEventListener("change", actualizarPortadaPorUrl);
+
+  var bytesPorMB = 1000000;
+  var limiteMultimedia = 50 * bytesPorMB;
+  var formatoTamano = new Intl.NumberFormat("es-DO", { maximumFractionDigits: 2 });
+
+  function tamanoEnMB(bytes) {
+    if (bytes < 10000) return formatoTamano.format(bytes / 1000) + " KB";
+    return formatoTamano.format(bytes / bytesPorMB) + " MB";
+  }
+
+  async function cargarLimiteMultimedia() {
+    try {
+      var { data, error } = await window.supabase.storage.getBucket("imagenes");
+      if (error) throw error;
+      var limiteArchivos = Number(data?.file_size_limit);
+      if (Number.isFinite(limiteArchivos) && limiteArchivos > 0) {
+        limiteMultimedia = Math.min(limiteMultimedia, limiteArchivos);
+      }
+      document.querySelectorAll("[data-limite-multimedia]").forEach(function (aviso) {
+        aviso.textContent = "Máximo de subida del editor: " + tamanoEnMB(limiteMultimedia) + " por archivo.";
+      });
+    } catch (error) {
+      console.warn("No se pudo consultar el límite del almacenamiento:", error);
     }
-  });
+  }
+
+  function mensajeArchivoGrande(archivo) {
+    return archivo.name + " pesa " + tamanoEnMB(archivo.size) +
+      ". El editor admite hasta " + tamanoEnMB(limiteMultimedia) + " por archivo. Reduce su tamaño o usa un enlace directo.";
+  }
+
+  function errorDeTamano(error) {
+    return [error.status, error.statusCode].some(function (valor) { return String(valor) === "413"; }) ||
+      ["EntityTooLarge", "PayloadTooLarge"].includes(error.code || error.error) ||
+      /exceed.*maxim.*siz|payload too large/i.test(error.message || "");
+  }
+
+  function errorDeConexion(error) {
+    return /failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(error?.message || "");
+  }
+
+  var formatosArchivo = new Map([
+    ["image/jpeg", "jpg"], ["image/png", "png"], ["image/gif", "gif"],
+    ["image/webp", "webp"], ["image/avif", "avif"],
+    ["video/mp4", "mp4"], ["video/webm", "webm"], ["video/ogg", "ogv"]
+  ]);
+
+  function mostrarPortada(url) {
+    previewWrapper.style.display = url ? "block" : "none";
+    previewImgElement.hidden = !url || tipoPortada !== "img";
+    previewVideoElement.hidden = !url || tipoPortada !== "video";
+    previewVideoElement.pause();
+    [previewImgElement, previewVideoElement].forEach(function (elemento) {
+      if (elemento.hidden) elemento.removeAttribute("src");
+      else elemento.src = url;
+    });
+  }
+
+  function actualizarPortadaPorUrl() {
+    tipoPortada = tipoPortadaUrl.value;
+    archivoImagenSeleccionado = null;
+    liberarPortadaTemporal();
+    urlImagenIngresada = window.NoticiaMedia.urlSegura(inputImagenUrl.value.trim(), tipoPortada);
+    mostrarPortada(urlImagenIngresada);
+  }
+
+  function liberarPortadaTemporal() {
+    if (urlTemporalPortada) URL.revokeObjectURL(urlTemporalPortada);
+    urlTemporalPortada = "";
+  }
 
   function procesarArchivoImagen(file) {
-    if (!file.type.startsWith("image/")) {
-      showToast("Archivo no válido", "Por favor selecciona un archivo de imagen.", "error");
+    if (!formatosArchivo.has(file.type)) {
+      showToast("Archivo no válido", "Selecciona una foto o un video en uno de los formatos indicados.", "error");
+      return;
+    }
+    if (file.size > limiteMultimedia) {
+      inputImagenFile.value = "";
+      showToast("Archivo demasiado grande", mensajeArchivoGrande(file), "error");
       return;
     }
     archivoImagenSeleccionado = file;
+    tipoPortada = file.type.startsWith("video/") ? "video" : "img";
     urlImagenIngresada = "";
     inputImagenUrl.value = "";
-    previewImgElement.src = URL.createObjectURL(file);
-    previewWrapper.style.display = "block";
+    liberarPortadaTemporal();
+    urlTemporalPortada = URL.createObjectURL(file);
+    mostrarPortada(urlTemporalPortada);
   }
 
-  btnQuitarImagen.addEventListener("click", function (e) {
-    e.stopPropagation();
+  btnQuitarImagen.addEventListener("click", function () {
     archivoImagenSeleccionado = null;
     urlImagenIngresada = "";
     inputImagenFile.value = "";
     inputImagenUrl.value = "";
-    previewWrapper.style.display = "none";
-    previewImgElement.src = "";
+    liberarPortadaTemporal();
+    mostrarPortada("");
   });
 
-  // Convertir File a Base64 como fallback si el storage bucket no está listo
-  function fileToBase64(file) {
-    return new Promise(function (resolve, reject) {
-      var reader = new FileReader();
-      reader.onload = function () { resolve(reader.result); };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
-  async function obtenerUrlImagenFinal() {
-    if (urlImagenIngresada) {
-      return urlImagenIngresada;
+  async function subirMultimedia(archivo) {
+    var extension = formatosArchivo.get(archivo.type);
+    if (!extension) throw new Error("Formato no compatible: " + archivo.name);
+    if (archivo.size > limiteMultimedia) {
+      throw Object.assign(new Error(mensajeArchivoGrande(archivo)), { code: "LIMITE_MULTIMEDIA" });
     }
-
-    if (archivoImagenSeleccionado) {
+    var nombre = Date.now() + "-" + Math.random().toString(36).slice(2, 10) + "." + extension;
+    var ruta = editorId ? editorId + "/" + nombre : nombre;
+    var bucket = window.supabase.storage.from("imagenes");
+    var opciones = { cacheControl: "3600", upsert: false };
+    var error;
+    for (var intento = 0; intento < 2; intento++) {
       try {
-        var ext = archivoImagenSeleccionado.name.split(".").pop();
-        var nombreLimpio = Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
-
-        var { error: uploadError } = await window.supabase.storage
-          .from("imagenes")
-          .upload(nombreLimpio, archivoImagenSeleccionado, {
-            cacheControl: "3600",
-            upsert: false
-          });
-
-        if (uploadError) throw uploadError;
-
-        var { data } = window.supabase.storage
-          .from("imagenes")
-          .getPublicUrl(nombreLimpio);
-
-        return data.publicUrl;
-      } catch (err) {
-        console.warn("No se pudo subir la imagen al bucket 'imagenes':", err.message);
-        showToast(
-          "Aviso sobre Imagen",
-          "El bucket 'imagenes' no está configurado en Supabase. Se guardará la imagen en formato base64.",
-          "info"
-        );
-        return await fileToBase64(archivoImagenSeleccionado);
+        ({ error } = await bucket.upload(ruta, archivo, opciones));
+      } catch (fallo) {
+        error = fallo;
       }
+
+      if (!error) break;
+      if (intento === 1 && (String(error.statusCode ?? error.status) === "409" || error.code === "Duplicate")) {
+        // El primer intento pudo guardar el archivo antes de perder la respuesta.
+        error = null;
+        break;
+      }
+      if (!errorDeConexion(error)) break;
     }
 
-    return "";
+    if (error && errorDeConexion(error)) {
+      console.warn("Error de conexión al subir el archivo:", error);
+      throw Object.assign(new Error("Se interrumpió la conexión al subir " + archivo.name +
+        ". Vuelve a intentarlo o usa un enlace directo al archivo."), { code: "CONEXION_MULTIMEDIA" });
+    }
+    if (error && errorDeTamano(error)) {
+      throw Object.assign(new Error(archivo.name + " pesa " + tamanoEnMB(archivo.size) +
+        " y supera el tamaño que admite el servicio. Reduce su tamaño o usa un enlace directo."), { code: "LIMITE_MULTIMEDIA" });
+    }
+    if (error) throw error;
+    return bucket.getPublicUrl(ruta).data.publicUrl;
   }
+
+  var archivosCuerpo = document.getElementById("archivos-cuerpo");
+  var estadoMultimedia = document.getElementById("estado-multimedia");
+  var posicionMultimedia = 0;
+  var tipoMultimedia = "img";
+
+  function elegirArchivos(tipo) {
+    if (subiendoMultimedia) return;
+    posicionMultimedia = posicionDeInsercion();
+    tipoMultimedia = tipo;
+    var prefijo = tipo === "video" ? "video/" : "image/";
+    archivosCuerpo.accept = Array.from(formatosArchivo.keys()).filter(function (formato) {
+      return formato.startsWith(prefijo);
+    }).join(",");
+    archivosCuerpo.click();
+  }
+
+  document.getElementById("insertar-fotos").addEventListener("click", function () { elegirArchivos("img"); });
+  document.getElementById("insertar-videos").addEventListener("click", function () { elegirArchivos("video"); });
+  function insertarMultimediaPorEnlace(tipo) {
+    if (subiendoMultimedia) return;
+    var posicion = posicionDeInsercion();
+    var instrucciones = tipo === "video"
+      ? "Pega un enlace de YouTube, Vimeo o a un archivo MP4, WebM u Ogg."
+      : "Pega un enlace directo a una imagen o un GIF.";
+    var entrada = window.prompt(instrucciones);
+    if (entrada === null) return;
+    var url = window.NoticiaMedia.urlSegura(entrada.trim(), tipo);
+    if (!url) {
+      showToast("Enlace no válido", instrucciones, "error");
+      return;
+    }
+    var incrustado = tipo === "video" ? window.NoticiaMedia.urlVideoIncrustado(url) : "";
+    var formato = tipo === "img" ? "image" : incrustado ? "video-incrustado" : "video-noticia";
+    if (tipo === "img") {
+      editor.insertEmbed(posicion, formato, url, "user");
+    } else {
+      editor.setSelection(insertarVideoEnTexto(posicion, formato, incrustado || url, "user"));
+    }
+  }
+
+  document.getElementById("insertar-imagen-url").addEventListener("click", function () { insertarMultimediaPorEnlace("img"); });
+  document.getElementById("insertar-video-url").addEventListener("click", function () { insertarMultimediaPorEnlace("video"); });
+
+  archivosCuerpo.addEventListener("change", async function () {
+    var archivos = Array.from(archivosCuerpo.files);
+    archivosCuerpo.value = "";
+    if (!archivos.length || subiendoMultimedia) return;
+    var prefijo = tipoMultimedia === "video" ? "video/" : "image/";
+    if (archivos.some(function (archivo) {
+      return !archivo.type.startsWith(prefijo) || !formatosArchivo.has(archivo.type);
+    })) {
+      showToast("Archivo no válido", "Selecciona archivos del tipo indicado.", "error");
+      return;
+    }
+    var archivoGrande = archivos.find(function (archivo) { return archivo.size > limiteMultimedia; });
+    if (archivoGrande) {
+      showToast("Archivo demasiado grande", mensajeArchivoGrande(archivoGrande), "error");
+      return;
+    }
+    subiendoMultimedia = true;
+    editor.disable();
+    estadoMultimedia.textContent = "Subiendo archivos…";
+    try {
+      for (var archivo of archivos) {
+        var url = await subirMultimedia(archivo);
+        if (tipoMultimedia === "video") {
+          posicionMultimedia = insertarVideoEnTexto(posicionMultimedia, "video-noticia", url, "api");
+        } else {
+          var longitudAntes = editor.getLength();
+          editor.insertEmbed(posicionMultimedia, "image", url);
+          posicionMultimedia += editor.getLength() - longitudAntes;
+        }
+      }
+      estadoMultimedia.textContent = "Archivos insertados.";
+    } catch (error) {
+      estadoMultimedia.textContent = "";
+      console.error("Error al subir archivos al cuerpo de la noticia:", error);
+      showToast("No se pudo subir un archivo", ["LIMITE_MULTIMEDIA", "CONEXION_MULTIMEDIA"].includes(error.code)
+        ? error.message : "Revisa el formato y el tamaño del archivo e inténtalo de nuevo.", "error");
+    } finally {
+      subiendoMultimedia = false;
+      editor.enable();
+      if (tipoMultimedia === "video") editor.setSelection(posicionMultimedia);
+    }
+  });
 
   var modalPreview = document.getElementById("modalPreview");
   var btnVistaPrevia = document.getElementById("btn-vista-previa");
@@ -401,22 +690,24 @@
     document.getElementById("pv-fecha").textContent = hoy.toLocaleDateString("es-DO", opciones);
 
     var imgPv = document.getElementById("pv-imagen");
-    if (previewImgElement.src && previewWrapper.style.display !== "none") {
-      imgPv.src = previewImgElement.src;
-      imgPv.style.display = "block";
-    } else {
-      imgPv.style.display = "none";
-    }
+    var videoPv = document.getElementById("pv-video");
+    [ [imgPv, previewImgElement], [videoPv, previewVideoElement] ].forEach(function (par) {
+      par[0].hidden = par[1].hidden;
+      if (par[0].hidden) par[0].removeAttribute("src");
+      else par[0].src = par[1].src;
+    });
 
     document.getElementById("pv-contenido").innerHTML =
-      editor.getText().trim().length === 0
+      editor.getText().trim().length === 0 && !editor.root.querySelector("img, video, iframe.ql-video-incrustado")
         ? "<p><i>(Aún no has redactado el cuerpo de la noticia)</i></p>"
-        : contenido;
+        : window.NoticiaMedia.prepararContenido(contenido);
 
     modalPreview.classList.add("open");
   }
 
   function cerrarVistaPrevia() {
+    modalPreview.querySelectorAll("video").forEach(function (video) { video.pause(); });
+    document.getElementById("pv-contenido").replaceChildren();
     modalPreview.classList.remove("open");
   }
 
@@ -431,13 +722,27 @@
   }
 
   async function guardarNoticia(estado) {
+    if (subiendoMultimedia) {
+      showToast("Subiendo archivos", "Espera a que se inserten los archivos antes de guardar.", "info");
+      return;
+    }
+    if (inputImagenUrl.value.trim() && !urlImagenIngresada) {
+      showToast("Portada no válida", "Pega un enlace válido para la portada.", "error");
+      return;
+    }
+    if (!noticiaId && (nombreAutor.length < 2 || nombreAutor.length > 40)) {
+      showToast("Completa tu perfil", "Guarda tu nombre público desde Mi perfil para firmar la noticia.", "error");
+      return;
+    }
     var titulo = inputTitulo.value.trim();
     var subtitulo = inputSubtitulo.value.trim();
     var categoriaId = selectCategoria.value;
     var contenidoHtml = editor.root.innerHTML.trim();
-    var contenidoVacio = editor.getText().trim().length === 0;
+    var contenidoVacio = editor.getText().trim().length === 0 && !editor.root.querySelector("img, video, iframe.ql-video-incrustado");
     var checkDestacada = document.getElementById("es-destacada");
-    var esDestacada = checkDestacada ? checkDestacada.checked : false;
+    var esDestacada = editorId
+      ? Boolean(noticiaOriginal?.es_destacada)
+      : Boolean(checkDestacada?.checked);
 
     if (!titulo) {
       showToast("Campo requerido", "Por favor ingresa un título para la noticia.", "error");
@@ -474,7 +779,7 @@
     });
 
     if (mensajeEstado) {
-      mensajeEstado.textContent = "Guardando en Supabase...";
+      mensajeEstado.textContent = "Guardando…";
       mensajeEstado.style.color = "var(--text)";
     }
 
@@ -487,10 +792,16 @@
         var resultadoDestacadas = await consultaDestacadas.limit(5);
         if (resultadoDestacadas.error) throw resultadoDestacadas.error;
         if ((resultadoDestacadas.data || []).length >= 5) {
-          throw new Error("Ya hay cinco noticias destacadas. Desmarca una de ellas para destacar esta noticia.");
+          throw Object.assign(new Error("Límite de noticias destacadas"), { code: "LIMITE_DESTACADAS" });
         }
       }
-      var imagenFinalUrl = await obtenerUrlImagenFinal();
+      var tipoPortadaGuardada = tipoPortada;
+      var portadaUrl = urlImagenIngresada;
+      if (archivoImagenSeleccionado) {
+        portadaUrl = await subirMultimedia(archivoImagenSeleccionado);
+        urlImagenIngresada = portadaUrl;
+        archivoImagenSeleccionado = null;
+      }
 
       var slug = slugText.textContent !== "..." ? slugText.textContent : generarSlug(titulo);
 
@@ -499,7 +810,8 @@
         subtitulo: subtitulo,
         categoria_id: parseInt(categoriaId, 10),
         contenido: contenidoHtml,
-        imagen_url: imagenFinalUrl || "",
+        imagen_url: tipoPortadaGuardada === "img" ? portadaUrl : "",
+        portada_video_url: tipoPortadaGuardada === "video" ? portadaUrl || null : null,
         slug: slug,
         estado: estado,
         publicado_en: estado === "publicado" ? new Date().toISOString() : null,
@@ -514,7 +826,9 @@
         var { data, error } = await window.supabase
           .from("noticias")
           .update(payload)
-          .eq("id", noticiaId);
+          .eq("id", noticiaId)
+          .select("id")
+          .single();
 
         if (error) throw error;
 
@@ -527,7 +841,7 @@
         }
 
         setTimeout(function () {
-          window.location.href = "Panel-de-admin.html?seccion=noticias";
+          window.location.href = panelNoticias;
         }, 1200);
 
       } else {
@@ -550,18 +864,26 @@
         }
 
         setTimeout(function () {
-          window.location.href = "Panel-de-admin.html?seccion=noticias&creada=1";
+          window.location.href = panelNoticias + "&creada=1";
         }, 1200);
       }
 
     } catch (err) {
       console.error("Error al guardar noticia:", err);
-      var msg = err.message || "Error al comunicarse con Supabase.";
+      var msg = "No se pudo guardar la noticia. Inténtalo de nuevo.";
 
-      if (err.code === "42501") {
-        msg = "Bloqueado por políticas RLS en Supabase. Ejecuta el script supabase-setup.sql en Supabase SQL Editor.";
+      if (["LIMITE_MULTIMEDIA", "CONEXION_MULTIMEDIA"].includes(err.code)) {
+        msg = err.message;
+      } else if (errorDeConexion(err)) {
+        msg = "Se interrumpió la conexión al guardar. Vuelve a intentarlo.";
+      } else if (err.code === "42501") {
+        msg = "Tu cuenta no tiene permiso para guardar esta noticia.";
+      } else if (err.code === "LIMITE_DESTACADAS") {
+        msg = "Ya hay cinco noticias destacadas. Quita una para destacar esta noticia.";
+      } else if (err.code === "23514" && !noticiaId) {
+        msg = "Revisa que tu nombre público esté guardado en Mi perfil.";
       } else if (err.code === "23505") {
-        msg = "Ya existe una noticia con un slug similar. Intenta cambiar el título.";
+        msg = "Ya existe una noticia con un título similar. Intenta cambiarlo.";
       }
 
       showToast("Error al guardar", msg, "error");
@@ -605,9 +927,9 @@
     try {
       var { data, error } = await window.supabase.auth.getSession();
       var session = data ? data.session : null;
-      var esAdmin = session && session.user && session.user.app_metadata && session.user.app_metadata.role === "admin";
+      var rol = session?.user?.app_metadata?.role;
 
-      if (error || !esAdmin) {
+      if (error || !["admin", "editor"].includes(rol)) {
         window.location.replace("latinos-en-pelota.html");
         return false;
       }
@@ -616,8 +938,25 @@
       if (appEl) appEl.style.display = "";
 
       var user = session.user;
+      nombreAutor = user.user_metadata?.nombre?.trim() || user.user_metadata?.full_name?.trim() || "";
+      if (!noticiaId && (nombreAutor.length < 2 || nombreAutor.length > 40)) {
+        document.getElementById("aviso-nombre-autor").hidden = false;
+      }
+      if (rol === "editor") {
+        editorId = user.id;
+        panelNoticias = "Panel-de-editor.html?seccion=noticias";
+        document.querySelectorAll('a[href^="Panel-de-admin.html"]').forEach(function (enlace) {
+          if (enlace.href.includes("seccion=categorias")) {
+            enlace.style.display = "none";
+          } else {
+            enlace.href = panelNoticias;
+          }
+        });
+        document.getElementById("panel-destacada").style.display = "none";
+        document.getElementById("btn-nueva-cat-rapida").style.display = "none";
+      }
       var email = user.email || "";
-      var userName = email ? (email.split("@")[0].charAt(0).toUpperCase() + email.split("@")[0].slice(1)) : "Administrador";
+      var userName = nombreAutor || (email ? (email.split("@")[0].charAt(0).toUpperCase() + email.split("@")[0].slice(1)) : "Administrador");
 
       var nameEl = document.getElementById("cn-userNameDisplay");
       var emailEl = document.getElementById("cn-userEmailDisplay");
@@ -635,6 +974,10 @@
     }
   }
 
+  document.getElementById("btn-cancelar").addEventListener("click", function () {
+    window.location.href = panelNoticias;
+  });
+
   var cnBtnLogout = document.getElementById("cn-btnLogout");
   if (cnBtnLogout) {
     cnBtnLogout.addEventListener("click", async function () {
@@ -650,7 +993,7 @@
     if (isNaN(idNum) || idNum <= 0 || String(idNum) !== String(id).trim()) {
       showToast("Error", "El ID de la noticia no es válido.", "error");
       setTimeout(function () {
-        window.location.href = "Panel-de-admin.html?seccion=noticias";
+        window.location.href = panelNoticias;
       }, 1500);
       return;
     }
@@ -664,10 +1007,10 @@
 
       if (error) throw error;
 
-      if (!data) {
-        showToast("No encontrada", "La noticia no existe.", "error");
+      if (!data || (editorId && data.autor_id !== editorId)) {
+        showToast("No disponible", "La noticia no está disponible para edición.", "error");
         setTimeout(function () {
-          window.location.href = "Panel-de-admin.html?seccion=noticias";
+          window.location.href = panelNoticias;
         }, 1500);
         return;
       }
@@ -710,15 +1053,16 @@
 
       await cargarCategorias(data.categoria_id);
 
-      if (data.imagen_url) {
-        urlImagenIngresada = data.imagen_url;
-        previewImgElement.src = data.imagen_url;
-        previewWrapper.style.display = "block";
-        if (inputImagenUrl) inputImagenUrl.value = data.imagen_url;
+      if (data.portada_video_url || data.imagen_url) {
+        tipoPortada = data.portada_video_url ? "video" : "img";
+        tipoPortadaUrl.value = tipoPortada;
+        urlImagenIngresada = window.NoticiaMedia.urlSegura(data.portada_video_url || data.imagen_url, tipoPortada);
+        inputImagenUrl.value = urlImagenIngresada;
+        mostrarPortada(urlImagenIngresada);
       }
 
       if (data.contenido) {
-        editor.clipboard.dangerouslyPasteHTML(data.contenido);
+        editor.clipboard.dangerouslyPasteHTML(window.NoticiaMedia.prepararContenido(data.contenido, true));
         var text = editor.getText().trim();
         var words = text ? text.split(/\s+/).filter(Boolean).length : 0;
         var minutes = Math.max(1, Math.ceil(words / 200));
@@ -728,9 +1072,9 @@
 
     } catch (err) {
       console.error("Error al cargar noticia para edición:", err);
-      showToast("Error", "No se pudo cargar la noticia: " + err.message, "error");
+      showToast("Error", "No se pudo cargar la noticia. Inténtalo de nuevo.", "error");
       setTimeout(function () {
-        window.location.href = "Panel-de-admin.html?seccion=noticias";
+        window.location.href = panelNoticias;
       }, 1500);
     }
   }
@@ -738,6 +1082,7 @@
   async function init() {
     var esAdmin = await verificarAccesoAdmin();
     if (!esAdmin) return;
+    cargarLimiteMultimedia();
 
     if (noticiaId) {
       cargarNoticiaParaEdicion(noticiaId);

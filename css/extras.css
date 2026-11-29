@@ -349,6 +349,46 @@ main.portal-main .portal-inferior > #sidebar-anuncios {
   main.portal-main.sin-hero .portal-contenido > .grid { grid-template-columns: 1fr; }
 }
 
+main.portal-main.filtrada-por-categoria .portal-contenido {
+  container-type: inline-size;
+}
+
+main.portal-main.filtrada-por-categoria .portal-contenido > .grid {
+  --columnas-categoria: 1;
+  grid-template-columns: repeat(var(--columnas-categoria), minmax(0, 1fr));
+  gap: 14px;
+}
+
+.filtrada-por-categoria article.story {
+  padding: 12px;
+}
+
+.filtrada-por-categoria article.story .media {
+  aspect-ratio: 16 / 9;
+}
+
+.filtrada-por-categoria article.story h3 {
+  overflow-wrap: anywhere;
+}
+
+@container (min-width: 360px) {
+  main.portal-main.filtrada-por-categoria .portal-contenido > .grid {
+    --columnas-categoria: 2;
+  }
+}
+
+@container (min-width: 580px) {
+  main.portal-main.filtrada-por-categoria .portal-contenido > .grid {
+    --columnas-categoria: 3;
+  }
+}
+
+@container (min-width: 780px) {
+  main.portal-main.filtrada-por-categoria .portal-contenido > .grid {
+    --columnas-categoria: 4;
+  }
+}
+
 /* El logo conserva su lugar a la izquierda en los encabezados móviles. */
 @media (max-width: 900px) {
   header.site {
@@ -550,3 +590,67 @@ main.portal-main .portal-inferior > #sidebar-anuncios {
 }
 .usuarios-filtros .form-label { margin: 0; }
 .usuarios-filtros .input-control { width: 220px; max-width: 100%; }
+
+.portada video, .contenido video, .preview-body video,
+#preview-video-element, #pv-video, .ql-editor video {
+  display: block;
+  width: 100%;
+  max-height: 65vh;
+  background: #111827;
+}
+
+#preview-video-element[hidden], #pv-video[hidden], #preview-img-element[hidden], #pv-imagen[hidden] {
+  display: none;
+}
+
+article.story .media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #111827;
+}
+
+.portada-video-etiqueta {
+  display: inline-block;
+  margin-right: 0.35em;
+  font-weight: 650;
+}
+
+.contenido img, .preview-body img, .ql-editor img {
+  max-width: 100%;
+  height: auto;
+}
+
+.contenido iframe, .preview-body iframe, .ql-editor iframe.ql-video-incrustado {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  background: #111827;
+}
+
+#videos-insertados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+#videos-insertados:empty, #estado-video-redaccion:empty {
+  display: none;
+}
+
+.ql-editor iframe.ql-video-incrustado.video-sin-vista-local {
+  aspect-ratio: auto;
+  height: 70px;
+  background: #edf2f7;
+}
+
+#videos-insertados li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

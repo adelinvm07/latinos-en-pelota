@@ -28,16 +28,6 @@
     return d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
   }
 
-  // Si el contenido guardado es HTML se muestra tal cual;
-  // si es texto plano, cada bloque separado por línea en blanco pasa a ser un párrafo.
-  function prepararContenido(contenido) {
-    var txt = contenido || "";
-    if (/<\/?[a-z][\s\S]*>/i.test(txt)) return txt;
-    return txt.split(/\n{2,}/).map(function (p) {
-      return "<p>" + escapeHtml(p).replace(/\n/g, "<br>") + "</p>";
-    }).join("");
-  }
-
   function mostrarMensaje(titulo, detalle) {
     document.title = titulo + " | Latinos en Pelota";
     contenedor.innerHTML =
@@ -109,6 +99,12 @@
     var categoria = n.categorias ? n.categorias.nombre : "General";
     var fecha = formatearFecha(n.publicado_en);
 
+    var video = window.NoticiaMedia.urlSegura(n.portada_video_url, "video");
+    var imagen = window.NoticiaMedia.urlSegura(n.imagen_url, "img");
+    var portada = video
+      ? '<video controls playsinline preload="metadata" src="' + escapeHtml(video) + '"></video>'
+      : imagen ? '<img src="' + escapeHtml(imagen) + '" alt="' + escapeHtml(n.titulo) + '" onerror="this.parentNode.style.display=\'none\'">' : "";
+
     document.title = n.titulo + " | Latinos en Pelota";
 
     contenedor.innerHTML =
@@ -118,11 +114,9 @@
             '<span class="tag ' + obtenerClaseTag(categoria) + '">' + escapeHtml(categoria.toUpperCase()) + "</span>" +
             "<h1>" + escapeHtml(n.titulo) + "</h1>" +
             (n.subtitulo ? '<p class="subtitulo">' + escapeHtml(n.subtitulo) + "</p>" : "") +
-            '<div class="byline">Redacción' + (fecha ? " · " + fecha : "") + "</div>" +
-            (n.imagen_url
-              ? '<figure class="portada"><img src="' + escapeHtml(n.imagen_url) + '" alt="' + escapeHtml(n.titulo) + '" onerror="this.parentNode.style.display=\'none\'"></figure>'
-              : "") +
-            '<div class="contenido">' + prepararContenido(n.contenido) + "</div>" +
+            '<div class="byline">' + escapeHtml(n.autor || "Redacción") + (fecha ? " · " + fecha : "") + "</div>" +
+            (portada ? '<figure class="portada">' + portada + '</figure>' : "") +
+            '<div class="contenido">' + window.NoticiaMedia.prepararContenido(n.contenido) + "</div>" +
           "</article>" +
           '<div id="contenedor-comentarios-wrap"></div>' +
         '</div>' +
@@ -324,18 +318,22 @@
 
         textarea.value = "";
         contador.textContent = "0 / 500 caracteres";
+        avisoModeracion.textContent = "Tu comentario está pendiente de aprobación.";
         var listaBox = document.getElementById("lista-comentarios");
         var tituloH2 = document.getElementById("comentarios-titulo");
         await cargarListaComentarios(noticiaId, sesionUsuario, listaBox, tituloH2);
       } catch (err) {
         console.error("Error al publicar comentario:", err);
-        alert("Error al publicar comentario: " + (err.message || "Inténtalo más tarde"));
+        alert("No se pudo enviar el comentario. Inténtalo de nuevo.");
       } finally {
         btn.disabled = false;
         btn.textContent = respuestaA ? "Publicar respuesta" : "Publicar Comentario";
       }
     });
 
+    var avisoModeracion = document.createElement("p");
+    avisoModeracion.setAttribute("role", "status");
+    form.appendChild(avisoModeracion);
     formBox.appendChild(form);
   }
 
@@ -349,14 +347,16 @@
     try {
       var resultado = await window.supabase.from("comentarios")
         .select("id, noticia_id, user_id, autor, contenido, created_at, parent_id")
-        .eq("noticia_id", noticiaId).order("created_at", { ascending: false });
+        .eq("noticia_id", noticiaId).eq("rechazado", false)
+        .or("estado.eq.aprobado,estado.is.null").order("created_at", { ascending: false });
       var interacciones = true;
       if (resultado.error && (resultado.error.code === "42703" || resultado.error.code === "PGRST204")) {
-        // Los comentarios existentes siguen disponibles antes de aplicar la migración.
+        // Compatibilidad con bases sin la columna de respuestas.
         interacciones = false;
         resultado = await window.supabase.from("comentarios")
           .select("id, noticia_id, user_id, autor, contenido, created_at")
-          .eq("noticia_id", noticiaId).order("created_at", { ascending: false });
+          .eq("noticia_id", noticiaId).eq("rechazado", false)
+          .or("estado.eq.aprobado,estado.is.null").order("created_at", { ascending: false });
       }
       if (resultado.error) throw resultado.error;
       var comentarios = resultado.data || [];
@@ -492,7 +492,8 @@
               if (!borrado.data || !borrado.data.length) throw new Error("No tienes permiso para eliminar este comentario.");
               await cargarListaComentarios(noticiaId, sesionUsuario, listaBox, tituloH2);
             } catch (err) {
-              alert("No se pudo eliminar el comentario: " + err.message);
+              console.error("Error al eliminar el comentario:", err);
+              alert("No se pudo eliminar el comentario. Inténtalo de nuevo.");
               btnBorrar.disabled = false;
             }
           };
@@ -544,7 +545,7 @@
     try {
       var consulta = cliente
         .from("noticias")
-        .select("id, slug, titulo, subtitulo, contenido, imagen_url, publicado_en, categorias(nombre)")
+        .select("id, slug, titulo, subtitulo, contenido, imagen_url, portada_video_url, publicado_en, autor, categorias(nombre)")
         .eq("estado", "publicado");
 
       consulta = slug ? consulta.eq("slug", slug) : consulta.eq("id", id);

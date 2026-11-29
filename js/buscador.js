@@ -113,8 +113,9 @@
 
     try {
       var { data, error } = await window.supabase
-        .from("noticias_publicadas")
-        .select("id, slug, titulo, subtitulo, imagen_url, publicado_en, es_destacada, categoria_id, categoria_nombre")
+        .from("noticias")
+        .select("id, slug, titulo, subtitulo, imagen_url, portada_video_url, publicado_en, es_destacada, categoria_id, autor, categorias(nombre)")
+        .eq("estado", "publicado")
         .order("publicado_en", { ascending: false });
 
       if (error) throw error;
@@ -125,9 +126,11 @@
           slug: item.slug,
           titulo: item.titulo || "Sin título",
           subtitulo: item.subtitulo || "",
-          imagen: item.imagen_url || IMAGEN_PLACEHOLDER,
+          imagen: window.NoticiaMedia.urlSegura(item.imagen_url, "img") || IMAGEN_PLACEHOLDER,
+          video: window.NoticiaMedia.urlSegura(item.portada_video_url, "video"),
           categoriaId: item.categoria_id == null ? null : String(item.categoria_id),
-          categoria: item.categoria_nombre ?? "General",
+          categoria: item.categorias?.nombre ?? "General",
+          autor: item.autor || "Redacción",
           fecha: formatearFecha(item.publicado_en),
           rawFecha: item.publicado_en ? new Date(item.publicado_en) : null,
           esDestacada: Boolean(item['es_destacada'])
@@ -185,6 +188,11 @@
     renderizarResultados(noticiasFiltradas);
   }
 
+  function videoTarjeta(url, clase) {
+    return '<video class="' + clase + '" muted playsinline preload="metadata" aria-hidden="true" src="' +
+      escapeHtml(url) + '"></video>';
+  }
+
   function renderizarResultados(lista) {
     if (!gridNoticias) return;
 
@@ -196,7 +204,10 @@
     var mostrarHero = categoriaActiva === null && textoBusqueda.length === 0 &&
                       !esFiltroAntiguo && destacadas.length > 0;
     var mainEl = document.querySelector("main");
-    if (mainEl) mainEl.classList.toggle("sin-hero", !mostrarHero);
+    if (mainEl) {
+      mainEl.classList.toggle("sin-hero", !mostrarHero);
+      mainEl.classList.toggle("filtrada-por-categoria", categoriaActiva !== null);
+    }
     if (bloqueDestacadas) bloqueDestacadas.hidden = !mostrarHero;
 
     if (mosaicoDestacadas) {
@@ -206,12 +217,13 @@
         return (
           '<article class="destacada-tarjeta' + (index === 0 ? ' destacada-principal' : '') + '">' +
             '<a class="destacada-enlace" href="' + urlNoticia(n) + '">' +
-              '<img class="destacada-imagen" src="' + escapeHtml(n.imagen) + '" alt="" loading="' + (index === 0 ? 'eager' : 'lazy') + '" decoding="async" onerror="this.onerror=null;this.src=\'' + IMAGEN_PLACEHOLDER + '\'">' +
+              (n.video ? videoTarjeta(n.video, "destacada-imagen") :
+                '<img class="destacada-imagen" src="' + escapeHtml(n.imagen) + '" alt="" loading="' + (index === 0 ? 'eager' : 'lazy') + '" decoding="async" onerror="this.onerror=null;this.src=\'' + IMAGEN_PLACEHOLDER + '\'">') +
               '<div class="destacada-texto">' +
                 '<span class="tag ' + obtenerClaseTag(n.categoria) + '">' + escapeHtml(n.categoria.toUpperCase()) + '</span>' +
                 '<h3>' + escapeHtml(n.titulo) + '</h3>' +
                 (index === 0 && n.subtitulo ? '<p>' + escapeHtml(n.subtitulo) + '</p>' : '') +
-                '<span class="destacada-fecha">Redacción · ' + escapeHtml(n.fecha) + '</span>' +
+                '<span class="destacada-fecha">' + (n.video ? '<span class="portada-video-etiqueta">▶ Video</span>' : "") + escapeHtml(n.autor) + (n.fecha ? ' · ' + escapeHtml(n.fecha) : '') + '</span>' +
               '</div>' +
             '</a>' +
           '</article>'
@@ -248,13 +260,14 @@
         '<article class="story" style="animation-delay: ' + delay + 's;">' +
           '<div class="media">' +
             '<a href="' + enlace + '" style="display:block;height:100%">' +
-              '<img src="' + escapeHtml(item.imagen) + '" alt="' + escapeHtml(item.titulo) + '" onerror="this.src=\'' + IMAGEN_PLACEHOLDER + '\'">' +
+              (item.video ? videoTarjeta(item.video, "") :
+                '<img src="' + escapeHtml(item.imagen) + '" alt="' + escapeHtml(item.titulo) + '" onerror="this.src=\'' + IMAGEN_PLACEHOLDER + '\'">') +
             '</a>' +
           '</div>' +
           '<span class="tag ' + obtenerClaseTag(item.categoria) + '">' + escapeHtml(item.categoria.toUpperCase()) + '</span>' +
           '<h3><a href="' + enlace + '">' + escapeHtml(item.titulo) + '</a></h3>' +
           '<p>' + escapeHtml(item.subtitulo) + '</p>' +
-          '<div class="byline">Redacción · ' + item.fecha + '</div>' +
+          '<div class="byline">' + (item.video ? '<span class="portada-video-etiqueta">▶ Video</span>' : "") + escapeHtml(item.autor) + (item.fecha ? ' · ' + escapeHtml(item.fecha) : '') + '</div>' +
         '</article>'
       );
     }).join("");
