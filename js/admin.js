@@ -11,7 +11,7 @@
     noticiasTotal: 0,
     comentariosTab: "pendiente",
     comentariosQuery: "",
-    comentariosPendientesTotal: 47,
+    comentariosPendientesTotal: null,
     editingCatId: null,
     deletingCatId: null,
     editingAnuncioId: null,
@@ -23,6 +23,7 @@
   var noticias = [];
   var anuncios = [];
   var adminId = null;
+  var esEditor = document.body.dataset.panel === "editor";
   var usuariosOcupado = false;
 
   var catPalette = [
@@ -36,12 +37,9 @@
     "#2ecc71"
   ];
 
-  var comentarios = [
-    { id: 1, autor: "Ramón Féliz", texto: "¡Por fin una temporada donde el Licey juega en serio! Ese noveno inning fue una locura.", articulo: "El Escogido remonta en el noveno", fecha: "2026-09-03", estado: "pendiente" },
-    { id: 2, autor: "Carmen Ozuna", texto: "¿Alguien sabe si van a transmitir el partido por streaming también?", articulo: "República Dominicana estrena su roster preliminar", fecha: "2026-09-03", estado: "pendiente" },
-    { id: 3, autor: "Luis Almonte", texto: "Excelente análisis, aunque creo que le faltó mencionar el bullpen.", articulo: "Las Águilas Cibaeñas aseguran su boleto", fecha: "2026-09-02", estado: "pendiente" },
-    { id: 4, autor: "Yesenia Paulino", texto: "Ojalá el Cibao FC pueda sostener este nivel en la liguilla.", articulo: "Cibao FC se corona campeón", fecha: "2026-09-02", estado: "aprobado" }
-  ];
+  var comentarios = [];
+  var versionCargaComentarios = 0;
+  var errorCargaComentarios = "";
 
   function showToast(title, message, type) {
     type = type || "info";
@@ -102,9 +100,19 @@
   }
 
   async function verificarSesion() {
-    if (!window.supabase) return false;
-
     var loginScreen = document.getElementById("adminLoginScreen");
+    if (!window.supabase?.auth) {
+      if (esEditor) {
+        window.location.replace("Panel-de-admin.html");
+      } else if (loginScreen) {
+        loginScreen.style.display = "flex";
+        var aviso = document.getElementById("loginErrorMsg");
+        aviso.textContent = "No se pudo cargar el servicio de inicio de sesión. Recarga la página para volver a intentarlo.";
+        aviso.style.display = "block";
+      }
+      return false;
+    }
+
     try {
       var { data, error } = await window.supabase.auth.getSession();
       if (error) throw error;
@@ -114,6 +122,7 @@
       var session = data ? data.session : null;
 
       if (!session) {
+        if (esEditor) window.location.replace("Panel-de-admin.html");
         if (btnAdminPublico) btnAdminPublico.style.display = "none";
         if (appContainer) appContainer.style.display = "none";
         if (loginScreen) loginScreen.style.display = "flex";
@@ -123,9 +132,16 @@
       var { data: actualizada, error: errorRenovacion } = await window.supabase.auth.refreshSession();
       if (errorRenovacion) throw errorRenovacion;
       var user = actualizada.session?.user;
-      var esAdmin = user && user.app_metadata && user.app_metadata.role === "admin";
-
-      if (!esAdmin) {
+      var rol = user?.app_metadata?.role;
+      if (rol === "editor" && !esEditor) {
+        window.location.replace("Panel-de-editor.html" + window.location.search);
+        return false;
+      }
+      if (rol === "admin" && esEditor) {
+        window.location.replace("Panel-de-admin.html" + window.location.search);
+        return false;
+      }
+      if (rol !== (esEditor ? "editor" : "admin")) {
         if (btnAdminPublico) btnAdminPublico.style.display = "none";
         window.location.replace("latinos-en-pelota.html");
         return false;
@@ -137,7 +153,7 @@
 
       adminId = user.id;
       var email = user.email || "";
-      var userName = user.user_metadata?.nombre || (email ? (email.split("@")[0].charAt(0).toUpperCase() + email.split("@")[0].slice(1)) : "Administrador");
+      var userName = user.user_metadata?.nombre?.trim() || user.user_metadata?.full_name?.trim() || (email ? (email.split("@")[0].charAt(0).toUpperCase() + email.split("@")[0].slice(1)) : "Administrador");
 
       var nameEl = document.getElementById("userNameDisplay");
       var emailEl = document.getElementById("userEmailDisplay");
@@ -194,7 +210,7 @@
         if (!email || !pass) return;
 
         if (registrar && (nombre.length < 2 || nombre.length > 40)) {
-          errorEl.textContent = "Elige un nombre de usuario de 2 a 40 caracteres.";
+          errorEl.textContent = "Escribe un nombre público o nombre de usuario de 2 a 40 caracteres.";
           errorEl.style.display = "block";
           return;
         }
@@ -232,7 +248,9 @@
             return;
           }
 
-          if (data.session.user.app_metadata?.role === "admin") {
+          if (data.session.user.app_metadata?.role === "editor") {
+            window.location.replace("Panel-de-editor.html");
+          } else if (data.session.user.app_metadata?.role === "admin") {
             window.location.reload();
           } else {
             window.location.replace("latinos-en-pelota.html");
@@ -295,7 +313,7 @@
       renderResumenStats();
     } catch (err) {
       console.error("Error al cargar categorías:", err);
-      showToast("Error ", err.message || "No se pudieron cargar las categorías.", "error");
+      showToast("Categorías", "No se pudieron cargar las categorías. Inténtalo de nuevo.", "error");
     }
   }
 
@@ -303,10 +321,12 @@
     if (!window.supabase) return;
 
     try {
-      var { data, error } = await window.supabase
+      if (esEditor && !adminId) return;
+      var consulta = window.supabase
         .from("noticias")
-        .select("id, slug, titulo, subtitulo, estado, publicado_en, es_destacada, categoria_id, categorias(id, nombre)")
-        .order("id", { ascending: false });
+        .select("id, slug, titulo, subtitulo, estado, publicado_en, es_destacada, categoria_id, autor_id, autor, categorias(id, nombre)");
+      if (esEditor) consulta = consulta.eq("autor_id", adminId);
+      var { data, error } = await consulta.order("id", { ascending: false });
 
       if (error) throw error;
 
@@ -318,6 +338,8 @@
         return {
           id: item.id,
           titulo: item.titulo,
+          autor: item.autor || "Redacción",
+          autorId: item.autor_id,
           subtitulo: item.subtitulo || "",
           categoria: catNombre,
           categoria_id: item.categoria_id,
@@ -406,7 +428,7 @@
       await cargarNoticiasDesdeSupabase();
     } catch (err) {
       console.error("Error al guardar categoría:", err);
-      var msg = err.message || "Error al comunicarse con la base de datos.";
+      var msg = "No se pudo guardar la categoría. Inténtalo de nuevo.";
       if (err.code === "42501") {
         msg = "Solo usuarios administradores autenticados pueden modificar categorías.";
       } else if (err.code === "23505") {
@@ -455,13 +477,13 @@
 
       if (error) throw error;
 
-      showToast("Éxito", "Categoría eliminada de la base de datos.", "success");
+      showToast("Éxito", "Categoría eliminada.", "success");
       cerrarModalEliminarCat();
       await cargarCategoriasDesdeSupabase();
       await cargarNoticiasDesdeSupabase();
     } catch (err) {
       console.error("Error al eliminar categoría:", err);
-      var msg = err.message || "Error al eliminar la categoría.";
+      var msg = "No se pudo eliminar la categoría. Inténtalo de nuevo.";
       showToast("Error al eliminar", msg, "error");
     } finally {
       btn.disabled = false;
@@ -474,7 +496,7 @@
     var statComentarios = document.getElementById("statComentarios");
 
     if (statNoticias) statNoticias.textContent = fmt(state.noticiasTotal);
-    if (statComentarios) statComentarios.textContent = fmt(state.comentariosPendientesTotal);
+    if (statComentarios) statComentarios.textContent = contadorComentariosPendientes();
   }
 
   var MAX_COBERTURA = 5; // se muestran las 4 categorías con más noticias y el resto como "Otras"
@@ -634,6 +656,10 @@
         var isPub = item.estado.toLowerCase() === "publicado";
         var pillClass = isPub ? "pill--success" : "pill--muted";
         var toggleLabel = isPub ? "Pasar a Borrador" : "Publicar";
+        var acciones = '<a href="crear-noticia.html?id=' + item.id + '" class="btn-text">Editar</a>' +
+          '<button class="btn-text" data-toggle-noticia="' + item.id + '">' + toggleLabel + '</button>';
+        if (esEditor && isPub) acciones += '<a href="noticia.html?id=' + item.id + '" class="btn-text">Ver noticia</a>';
+        if (!esEditor) acciones += '<button class="btn-text danger" data-delete-noticia="' + item.id + '">Eliminar</button>';
 
         return "<tr>" +
           '<td class="title-cell">' +
@@ -645,13 +671,11 @@
           '<td>' + (item.esDestacada
             ? '<span class="admin-destacada" title="' + (isPub ? 'Marcada como destacada' : 'Marcada como destacada; se mostrará al publicarse') + '"><span aria-hidden="true">★</span> Destacada</span>'
             : '<span class="meta-muted" aria-label="No destacada">—</span>') + '</td>' +
-          '<td class="meta-muted">—</td>' +
+          '<td class="meta-muted">' + escapeHtml(item.autor) + '</td>' +
           '<td class="meta-muted">' + fechaCorta(item.fecha) + '</td>' +
           '<td>' +
           '<div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;">' +
-          '<a href="crear-noticia.html?id=' + item.id + '" class="btn-text">Editar</a>' +
-          '<button class="btn-text" data-toggle-noticia="' + item.id + '">' + toggleLabel + '</button>' +
-          '<button class="btn-text danger" data-delete-noticia="' + item.id + '">Eliminar</button>' +
+          acciones +
           '</div>' +
           '</td>' +
           "</tr>";
@@ -674,7 +698,7 @@
 
   async function toggleEstadoNoticia(id) {
     var item = noticias.find(function (n) { return n.id === id; });
-    if (!item) return;
+    if (!item || (esEditor && item.autorId !== adminId)) return;
 
     var nuevoEstado = item.estado.toLowerCase() === "publicado" ? "borrador" : "publicado";
     try {
@@ -684,7 +708,9 @@
           estado: nuevoEstado,
           publicado_en: nuevoEstado === "publicado" ? new Date().toISOString() : null
         })
-        .eq("id", id);
+        .eq("id", id)
+        .select("id")
+        .single();
 
       if (error) throw error;
 
@@ -692,13 +718,13 @@
       await cargarNoticiasDesdeSupabase();
     } catch (err) {
       console.error("Error al actualizar noticia:", err);
-      showToast("Error", err.message, "error");
+      showToast("Error", "No se pudo cambiar el estado de la noticia.", "error");
     }
   }
 
   async function eliminarNoticia(id) {
     var item = noticias.find(function (n) { return n.id === id; });
-    if (!item) return;
+    if (!item || esEditor) return;
 
     if (!confirm('¿Estás seguro de eliminar la noticia "' + item.titulo + '"? Esta acción no se puede deshacer.')) {
       return;
@@ -717,26 +743,29 @@
       await cargarCategoriasDesdeSupabase();
     } catch (err) {
       console.error("Error al eliminar noticia:", err);
-      showToast("Error", err.message, "error");
+      showToast("Error", "No se pudo eliminar la noticia.", "error");
     }
   }
 
   async function cargarComentariosDesdeSupabase() {
     if (!window.supabase) return;
+    var version = ++versionCargaComentarios;
     try {
-      var { data, error } = await window.supabase
-        .from("comentarios")
-        .select("*, noticias(titulo)");
+      var { data, error } = esEditor
+        ? await window.supabase.rpc("listar_comentarios_editor")
+        : await window.supabase.from("comentarios").select("*, noticias(titulo)");
+      if (version !== versionCargaComentarios) return;
       if (error) throw error;
 
+      errorCargaComentarios = "";
       comentarios = (data || []).map(function (c) {
         return {
           id: c.id,
           autor: c.autor,
           texto: c.contenido,
-          articulo: (c.noticias && c.noticias.titulo) ? c.noticias.titulo : "Noticia #" + c.noticia_id,
+          articulo: c.articulo || c.noticias?.titulo || "Noticia #" + c.noticia_id,
           fecha: c.created_at || c.creado_en || "",
-          estado: c.estado || "aprobado"
+          estado: c.rechazado ? "rechazado" : c.estado || "aprobado"
         };
       });
       comentarios.sort(function (a, b) { return new Date(b.fecha || 0) - new Date(a.fecha || 0); });
@@ -745,22 +774,53 @@
       renderResumenStats();
       renderComentarios();
     } catch (err) {
+      if (version !== versionCargaComentarios) return;
+      state.comentariosPendientesTotal = null;
+      updateNavBadges();
+      renderResumenStats();
       console.warn("Error al cargar comentarios en panel:", err);
+      if (esEditor) {
+        var faltaModeracion = ["PGRST202", "42883"].includes(err.code);
+        errorCargaComentarios = faltaModeracion
+          ? "La moderación aún no está disponible. Contacta a un administrador."
+          : "No se pudieron cargar los comentarios. Inténtalo de nuevo.";
+        renderComentarios();
+      } else {
+        showToast("Error", "No se pudieron cargar los comentarios.", "error");
+      }
     }
   }
 
   async function aprobarComentario(id) {
     try {
-      var { error } = await window.supabase.from("comentarios").update({ estado: "aprobado" }).eq("id", id);
+      var { error } = esEditor
+        ? await window.supabase.rpc("moderar_comentario_editor", { p_id: id, p_aprobar: true })
+        : await window.supabase.from("comentarios").update({ estado: "aprobado", rechazado: false }).eq("id", id).select("id").single();
       if (error) throw error;
       showToast("Aprobado", "El comentario ya es visible en el portal.", "success");
       await cargarComentariosDesdeSupabase();
     } catch (err) {
-      showToast("Error", err.message || "No se pudo aprobar el comentario.", "error");
+      console.error("Error al aprobar el comentario:", err);
+      showToast("Error", "No se pudo aprobar el comentario.", "error");
     }
   }
 
+  window.rechazarComentario = async function (id) {
+    try {
+      var { error } = esEditor
+        ? await window.supabase.rpc("moderar_comentario_editor", { p_id: id, p_aprobar: false })
+        : await window.supabase.from("comentarios").update({ rechazado: true }).eq("id", id).select("id").single();
+      if (error) throw error;
+      showToast("Rechazado", "El comentario queda oculto del portal.", "success");
+      await cargarComentariosDesdeSupabase();
+    } catch (err) {
+      console.error("Error al rechazar el comentario:", err);
+      showToast("Error", "No se pudo rechazar el comentario.", "error");
+    }
+  };
+
   window.eliminarComentarioAdmin = async function (id) {
+    if (esEditor) return;
     if (!confirm("¿Deseas eliminar este comentario?")) return;
     try {
       var { error } = await window.supabase
@@ -773,7 +833,8 @@
       showToast("Eliminado", "Comentario eliminado correctamente.", "success");
       await cargarComentariosDesdeSupabase();
     } catch (e) {
-      showToast("Error", e.message || "No se pudo eliminar el comentario.", "error");
+      console.error("Error al eliminar el comentario:", e);
+      showToast("Error", "No se pudo eliminar el comentario.", "error");
     }
   };
 
@@ -781,31 +842,46 @@
     var list = document.getElementById("comentariosList");
     if (!list) return;
     var query = state.comentariosQuery.trim().toLowerCase();
-    var pendientes = comentarios.filter(function (c) { return c.estado === "pendiente"; }).length;
-    var aprobados = comentarios.length - pendientes;
+    var etiquetas = { pendiente: "Pendientes", aprobado: "Aprobados", rechazado: "Rechazados" };
     document.querySelectorAll(".tab-btn").forEach(function (btn) {
       var tab = btn.dataset.tab;
       btn.classList.toggle("active", tab === state.comentariosTab);
-      btn.textContent = (tab === "pendiente" ? "Pendientes" : "Aprobados") + " (" + (tab === "pendiente" ? pendientes : aprobados) + ")";
+      var total = comentarios.filter(function (c) { return c.estado === tab; }).length;
+      btn.textContent = errorCargaComentarios ? etiquetas[tab] : etiquetas[tab] + " (" + total + ")";
     });
+    if (errorCargaComentarios) {
+      list.innerHTML = '<div class="empty-state"><p role="status">' + escapeHtml(errorCargaComentarios) +
+        '</p><button type="button" class="btn btn-ghost" data-reintentar-comentarios>Reintentar</button></div>';
+      list.querySelector("[data-reintentar-comentarios]").addEventListener("click", cargarComentariosDesdeSupabase);
+      return;
+    }
     var filtrados = comentarios.filter(function (c) {
       if (c.estado !== state.comentariosTab) return false;
       return !query || [c.autor, c.texto, c.articulo].some(function (v) { return (v || "").toLowerCase().indexOf(query) !== -1; });
     });
     if (!filtrados.length) {
-      var mensaje = query ? "Ningún comentario coincide con la búsqueda." : comentarios.length ? "Todavía no hay comentarios " + (state.comentariosTab === "pendiente" ? "pendientes." : "aprobados.") : "Aún no hay comentarios.";
+      var mensaje = query ? "Ningún comentario coincide con la búsqueda." : comentarios.length ? "Todavía no hay comentarios " + etiquetas[state.comentariosTab].toLowerCase() + "." : "Aún no hay comentarios.";
       list.innerHTML = '<div class="empty-state"><p>' + mensaje + '</p></div>';
       return;
     }
     list.innerHTML = filtrados.map(function (item) {
-      var acciones = item.estado === "pendiente"
-        ? '<button class="btn btn-primary btn-sm" onclick="aprobarComentarioAdmin(' + item.id + ')">Aprobar</button> <button class="btn btn-danger btn-sm" onclick="eliminarComentarioAdmin(' + item.id + ')">Rechazar</button>'
-        : '<button class="btn btn-danger btn-sm" onclick="eliminarComentarioAdmin(' + item.id + ')">Eliminar</button>';
+      var acciones = item.estado !== "aprobado"
+        ? '<button class="btn btn-primary btn-sm" onclick="aprobarComentarioAdmin(' + item.id + ')">Aprobar</button>' : "";
+      if (item.estado !== "rechazado") {
+        acciones += '<button class="btn btn-danger btn-sm" onclick="rechazarComentario(' + item.id + ')">Rechazar</button>';
+      }
+      if (!esEditor && item.estado !== "pendiente") {
+        acciones += '<button class="btn btn-danger btn-sm" onclick="eliminarComentarioAdmin(' + item.id + ')">Eliminar</button>';
+      }
       return '<div class="panel" style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong>' + escapeHtml(item.autor) + '</strong><span class="meta-muted" style="font-size:12px;">' + fechaCorta(item.fecha) + '</span></div><p style="font-size:14px;color:var(--text);margin-bottom:8px;overflow-wrap:anywhere;">' + escapeHtml(item.texto).replace(/\n/g, "<br>") + '</p><div style="font-size:12px;color:var(--text-muted);">En: <i>' + escapeHtml(item.articulo) + '</i></div><div style="display:flex;gap:8px;margin-top:12px;">' + acciones + '</div></div>';
     }).join("");
   }
 
   window.aprobarComentarioAdmin = aprobarComentario;
+
+  function contadorComentariosPendientes() {
+    return state.comentariosPendientesTotal === null ? "—" : fmt(state.comentariosPendientesTotal);
+  }
 
   function updateNavBadges() {
     var bNoti = document.getElementById("badgeNoticias");
@@ -815,7 +891,7 @@
 
     if (bNoti) bNoti.textContent = fmt(state.noticiasTotal);
     if (bCat) bCat.textContent = fmt(categorias.length);
-    if (bCom) bCom.textContent = fmt(state.comentariosPendientesTotal);
+    if (bCom) bCom.textContent = contadorComentariosPendientes();
     if (bAnun) bAnun.textContent = fmt(anuncios.length);
   }
 
@@ -830,6 +906,7 @@
   };
 
   function setSection(name) {
+    if (esEditor && name !== "comentarios") name = "noticias";
     state.section = name;
     document.querySelectorAll(".nav-item").forEach(function (item) {
       item.classList.toggle("active", item.dataset.section === name);
@@ -844,10 +921,10 @@
     var searchInput = document.getElementById("searchInput");
     var actionBtn = document.getElementById("primaryAction");
 
-    if (pageTitle) pageTitle.textContent = meta.title;
+    if (pageTitle) pageTitle.textContent = esEditor && name === "noticias" ? "Mis noticias" : meta.title;
     if (pageSub) {
       pageSub.textContent =
-        name === "noticias" ? fmt(state.noticiasTotal) + " noticias en total" :
+        name === "noticias" ? (esEditor ? "Tus borradores y publicaciones" : fmt(state.noticiasTotal) + " noticias en total") :
         name === "categorias" ? fmt(categorias.length) + " categorías activas" :
         name === "anuncios" ? fmt(anuncios.length) + " anuncios configurados" :
         meta.subtitle;
@@ -887,7 +964,11 @@
     if (name === "resumen") { renderResumenStats(); renderCobertura(); }
     if (name === "noticias") { state.noticiasQuery = ""; renderNoticias(); }
     if (name === "categorias") renderCategorias();
-    if (name === "comentarios") { state.comentariosQuery = ""; renderComentarios(); }
+    if (name === "comentarios") {
+      state.comentariosQuery = "";
+      renderComentarios();
+      cargarComentariosDesdeSupabase();
+    }
     if (name === "anuncios") renderAnuncios();
     if (name === "usuarios") cargarUsuarios();
 
@@ -915,8 +996,25 @@
       : "Mostrando " + visibles + " de " + filas.length + " usuarios.";
   }
 
+  function ordenarUsuarios() {
+    var body = document.getElementById("usuariosBody");
+    var orden = document.getElementById("ordenUsuarios").value;
+    var alfabetico = new Intl.Collator("es", { sensitivity: "base" });
+    Array.from(body.rows).sort(function (a, b) {
+      if (orden === "creacion") {
+        var diferencia = Number(b.dataset.creado) - Number(a.dataset.creado);
+        if (diferencia) return diferencia;
+      }
+      if (orden !== "creacion") {
+        var comparacionRol = alfabetico.compare(a.cells[1].textContent, b.cells[1].textContent);
+        if (comparacionRol) return orden === "descendente" ? -comparacionRol : comparacionRol;
+      }
+      return alfabetico.compare(a.cells[0].textContent, b.cells[0].textContent);
+    }).forEach(function (fila) { body.appendChild(fila); });
+  }
+
   async function cargarUsuarios() {
-    if (!adminId || usuariosOcupado) return;
+    if (!adminId || esEditor || usuariosOcupado) return;
 
     var body = document.getElementById("usuariosBody");
     var aviso = document.getElementById("usuariosAviso");
@@ -925,12 +1023,22 @@
     aviso.textContent = "Cargando usuarios...";
 
     try {
-      var { data, error } = await window.supabase.rpc("listar_usuarios");
-      if (error) throw error;
+      var resultado = await window.supabase.rpc("listar_usuarios_con_fecha");
+      var orden = document.getElementById("ordenUsuarios");
+      var opcionCreacion = orden.querySelector('option[value="creacion"]');
+      if (resultado.error?.code === "PGRST202" || resultado.error?.code === "42883") {
+        opcionCreacion.disabled = true;
+        if (orden.value === "creacion") orden.value = "ascendente";
+        resultado = await window.supabase.rpc("listar_usuarios_con_editores");
+      } else if (!resultado.error) {
+        opcionCreacion.disabled = false;
+      }
+      if (resultado.error) throw resultado.error;
 
-      data.forEach(function (usuario) {
+      resultado.data.forEach(function (usuario) {
         var fila = body.insertRow();
-        fila.dataset.rol = usuario.rol === "owner" ? "owner" : usuario.rol === "admin" ? "admin" : "user";
+        fila.dataset.creado = Date.parse(usuario.creado_en) || 0;
+        fila.dataset.rol = usuario.rol === "owner" ? "owner" : ["admin", "editor"].includes(usuario.rol) ? usuario.rol : "user";
         fila.insertCell().textContent = usuario.email || usuario.id;
         var rol = fila.insertCell();
         if (usuario.rol === "owner") {
@@ -939,18 +1047,31 @@
           return;
         }
 
-        rol.textContent = usuario.rol === "admin" ? "Administrador" : "Usuario";
+        rol.textContent = { admin: "Administrador", editor: "Editor" }[usuario.rol] || "Usuario";
         var boton = document.createElement("button");
         var esAdmin = usuario.rol === "admin";
         boton.type = "button";
         boton.className = esAdmin ? "btn-text danger" : "btn-text";
-        boton.textContent = esAdmin ? "Quitar admin" : "Dar admin";
+        boton.textContent = esAdmin ? "Quitar administrador" : "Dar administrador";
         boton.addEventListener("click", function () {
-          cambiarRolUsuario(usuario, boton);
+          cambiarRolUsuario(usuario, boton, esAdmin ? "user" : "admin");
         });
-        fila.insertCell().appendChild(boton);
+        var acciones = fila.insertCell();
+        acciones.appendChild(boton);
+        if (!esAdmin) {
+          var botonEditor = document.createElement("button");
+          var esEditorActual = usuario.rol === "editor";
+          botonEditor.type = "button";
+          botonEditor.className = "btn-text";
+          botonEditor.textContent = esEditorActual ? "Quitar editor" : "Dar editor";
+          botonEditor.addEventListener("click", function () {
+            cambiarRolUsuario(usuario, botonEditor, esEditorActual ? "user" : "editor");
+          });
+          acciones.appendChild(botonEditor);
+        }
       });
 
+      ordenarUsuarios();
       filtrarUsuarios(state.section === "usuarios" ? undefined : "");
     } catch (err) {
       console.error("Error al cargar usuarios:", err);
@@ -960,18 +1081,26 @@
     }
   }
 
-  async function cambiarRolUsuario(usuario, boton) {
-    if (usuariosOcupado || usuario.rol === "owner") return;
+  async function cambiarRolUsuario(usuario, boton, rol) {
+    if (esEditor || usuariosOcupado || usuario.rol === "owner") return;
 
-    var rol = usuario.rol === "admin" ? "user" : "admin";
-    var accion = rol === "admin" ? "dar permisos de administrador a " : "quitar los permisos de administrador a ";
-    if (!confirm("¿Quieres " + accion + (usuario.email || usuario.id) + "?")) return;
+    var nuevoRol = { admin: "Administrador", editor: "Editor", user: "Usuario" }[rol];
+    if (!confirm("¿Cambiar el rol de " + (usuario.email || usuario.id) + " a " + nuevoRol + "?")) return;
 
     usuariosOcupado = true;
     boton.disabled = true;
 
     try {
-      var { error } = await window.supabase.rpc("cambiar_rol_usuario", {
+      var rpc = rol === "editor" || (rol === "user" && usuario.rol === "editor")
+        ? "cambiar_rol_editor" : "cambiar_rol_usuario";
+      var { data: sesionActual, error: errorSesion } = await window.supabase.auth.refreshSession();
+      if (errorSesion) throw errorSesion;
+      if (sesionActual?.session?.user?.app_metadata?.role !== "admin") {
+        showToast("Sesión de administrador", "Vuelve a iniciar sesión como administrador.", "error");
+        return;
+      }
+
+      var { error } = await window.supabase.rpc(rpc, {
         p_usuario_id: usuario.id,
         p_rol: rol
       });
@@ -994,7 +1123,7 @@
       showToast("Rol actualizado", "La cuenta debe cerrar sesión y volver a entrar para actualizar sus permisos.", "success");
     } catch (err) {
       console.error("Error al cambiar el rol:", err);
-      showToast("Error", err.message || "No se pudo cambiar el rol.", "error");
+      showToast("Error", err.code === "42501" ? "No tienes permiso para cambiar el rol de esta cuenta." : "No se pudo cambiar el rol. Inténtalo de nuevo.", "error");
       return;
     } finally {
       usuariosOcupado = false;
@@ -1137,9 +1266,9 @@
       await cargarAnunciosDesdeSupabase();
     } catch (err) {
       console.error("Error al guardar anuncio:", err);
-      errorEl.textContent = err.message || "Error al comunicarse con la base de datos.";
+      errorEl.textContent = "No se pudo guardar el anuncio. Inténtalo de nuevo.";
       errorEl.style.display = "block";
-      showToast("Error", err.message, "error");
+
     } finally {
       btn.disabled = false;
       btn.textContent = "Guardar Anuncio";
@@ -1160,7 +1289,8 @@
       showToast("Actualizado", "Estado del anuncio modificado.", "success");
       await cargarAnunciosDesdeSupabase();
     } catch (e) {
-      showToast("Error", e.message, "error");
+      console.error("Error al actualizar anuncio:", e);
+      showToast("Error", "No se pudo cambiar el estado del anuncio.", "error");
     }
   };
 
@@ -1179,7 +1309,8 @@
       showToast("Eliminado", "Anuncio eliminado correctamente.", "success");
       await cargarAnunciosDesdeSupabase();
     } catch (e) {
-      showToast("Error", e.message, "error");
+      console.error("Error al eliminar anuncio:", e);
+      showToast("Error", "No se pudo eliminar el anuncio.", "error");
     }
   };
 
@@ -1233,6 +1364,8 @@
         renderNoticias();
       });
     }
+
+    document.getElementById("ordenUsuarios")?.addEventListener("change", ordenarUsuarios);
 
     var filtroRolUsuarios = document.getElementById("filtroRolUsuarios");
     if (filtroRolUsuarios) {
@@ -1302,22 +1435,22 @@
     }
 
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !esEditor) {
         cerrarModalCategoria();
         cerrarModalEliminarCat();
         cerrarModalAnuncio();
       }
     });
 
+    var params = new URLSearchParams(window.location.search);
     if (haySesion) {
       cargarCategoriasDesdeSupabase();
       cargarNoticiasDesdeSupabase();
-      cargarComentariosDesdeSupabase();
-      cargarAnunciosDesdeSupabase();
+      if (params.get("seccion") !== "comentarios") cargarComentariosDesdeSupabase();
+      if (!esEditor) cargarAnunciosDesdeSupabase();
     }
 
-    var params = new URLSearchParams(window.location.search);
-    if (haySesion && params.get("seccion")) {
+    if (haySesion && (esEditor || params.get("seccion"))) {
       setSection(params.get("seccion"));
     }
     if (params.get("creada") === "1") {
@@ -1326,54 +1459,6 @@
   });
 
 })();
-
-  document.addEventListener("DOMContentLoaded", async function () {
-    const btnAdmin = document.getElementById("btnPanelAdmin");
-    if (!btnAdmin || !window.supabase) return;
-
-    const enlaceCuenta = document.getElementById("enlaceCuenta");
-    let sesionActiva = false;
-
-    enlaceCuenta.addEventListener("click", async function (evento) {
-      if (!sesionActiva) return;
-      evento.preventDefault();
-      try {
-        const { error } = await window.supabase.auth.signOut({ scope: "local" });
-        if (error) throw error;
-      } catch (err) {
-        console.error("Error al cerrar sesión:", err);
-        alert("No se pudo cerrar la sesión. Inténtalo de nuevo.");
-      }
-    });
-
-    function aplicarVisibilidadAdmin(session) {
-      sesionActiva = Boolean(session);
-      enlaceCuenta.textContent = sesionActiva ? "Cerrar sesión" : "Iniciar sesión";
-      enlaceCuenta.href = sesionActiva ? "latinos-en-pelota.html" : "Panel-de-admin.html";
-
-      const esAdmin = session && session.user && session.user.app_metadata && session.user.app_metadata.role === "admin";
-      btnAdmin.style.display = esAdmin ? "inline-block" : "none";
-    }
-
-    try {
-      const { data: { session } } = await window.supabase.auth.getSession();
-      if (session) {
-        const { data, error } = await window.supabase.auth.refreshSession();
-        aplicarVisibilidadAdmin(error ? null : data.session);
-      } else {
-        aplicarVisibilidadAdmin(null);
-      }
-
-      if (window.supabase.auth && window.supabase.auth.onAuthStateChange) {
-        window.supabase.auth.onAuthStateChange((_evento, sesionActual) => {
-          aplicarVisibilidadAdmin(sesionActual);
-        });
-      }
-    } catch (err) {
-      console.error("Error al verificar permisos:", err);
-      btnAdmin.style.display = "none";
-    }
-  });
 
   /* ==========================================
    LÓGICA DE VISITAS Y GRÁFICOS (Panel Admin)

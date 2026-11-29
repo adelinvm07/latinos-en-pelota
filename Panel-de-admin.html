@@ -25,7 +25,7 @@
     <form id="adminLoginForm">
       <div id="registroNombreGrupo" hidden>
         <div class="form-group" style="text-align:left;">
-          <label class="form-label" for="registroNombre">Nombre de usuario</label>
+          <label class="form-label" for="registroNombre">Nombre público o nombre de usuario</label>
           <input type="text" id="registroNombre" class="input-control" autocomplete="nickname" maxlength="40">
         </div>
       </div>
@@ -69,10 +69,8 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <div class="brand-mark">LP</div>
-      <div>
-        <div class="brand-name">Latinos en Pelota</div>
-        <div class="brand-sub">Panel de Administración</div>
-      </div>
+      <div class="brand-name">Latinos en Pelota</div>
+      <div class="brand-sub">Panel de Administración</div>
     </div>
 
 
@@ -90,7 +88,7 @@
     </button>
     <button class="nav-item" data-section="comentarios">
       <span>Comentarios</span>
-      <span class="nav-badge" id="badgeComentarios">0</span>
+      <span class="nav-badge" id="badgeComentarios" title="Comentarios pendientes de moderación">—</span>
     </button>
     <button class="nav-item" data-section="anuncios">
       <span>Publicidad</span>
@@ -110,6 +108,7 @@
     </button>
 
     <a href="politica-de-privacidad.html?origen=panel" class="nav-item">Política de privacidad</a>
+    <a href="mi-perfil.html" class="nav-item">Mi perfil</a>
     <div class="sidebar-foot" id="sidebarUserFoot">
       <div class="avatar" id="userAvatar">--</div>
       <div class="avatar-info" style="flex:1;overflow:hidden;">
@@ -149,7 +148,7 @@
             <div class="stat-sub stat-sub--success">Sincronizado</div>
           </div>
           <div class="stat-card">
-            <div class="stat-num" id="statComentarios">0</div>
+            <div class="stat-num" id="statComentarios">—</div>
             <div class="stat-label">Comentarios</div>
           </div>
         </div>
@@ -200,12 +199,12 @@
                 <th>Categoría</th>
                 <th>Estado</th>
                 <th>Destacada</th>
-                <th>Vistas</th>
+                <th>Autor</th>
                 <th>Fecha</th>
                 <th style="text-align:right;">Acciones</th>
               </tr></thead>
               <tbody id="noticiasBody">
-                <tr><td colspan="7" style="text-align:center;padding:30px;"><div class="empty-state"><p>Cargando noticias desde Supabase...</p></div></td></tr>
+                <tr><td colspan="7" style="text-align:center;padding:30px;"><div class="empty-state"><p>Cargando noticias…</p></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -223,13 +222,13 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:12px;background:var(--surface);padding:16px 20px;border-radius:var(--radius);border:1px solid var(--border);">
           <div>
             <h3 style="font-size:16px;font-weight:700;">Categorías del Portal</h3>
-            <p style="font-size:13px;color:var(--text-muted);margin-top:2px;">Organiza los deportes y secciones. Puedes agregar, modificar y eliminar categorías con Supabase.</p>
+            <p style="font-size:13px;color:var(--text-muted);margin-top:2px;">Agrega, modifica o elimina las categorías del portal.</p>
           </div>
         </div>
 
         <div class="card-grid" id="categoriasGrid">
           <div class="empty-state" style="grid-column: 1 / -1;">
-            <p>Conectando con Supabase...</p>
+            <p>Cargando categorías…</p>
           </div>
         </div>
       </section>
@@ -238,6 +237,7 @@
         <div class="tabs">
           <button class="tab-btn active" data-tab="pendiente">Pendientes</button>
           <button class="tab-btn" data-tab="aprobado">Aprobados</button>
+          <button class="tab-btn" data-tab="rechazado">Rechazados</button>
         </div>
         <div class="comment-list" id="comentariosList"></div>
       </section>
@@ -271,13 +271,24 @@
 
       <section class="section" data-view="usuarios">
         <div class="usuarios-filtros">
-          <label class="form-label" for="filtroRolUsuarios">Filtrar por rol</label>
-          <select class="input-control" id="filtroRolUsuarios">
-            <option value="todos">Todos los roles</option>
-            <option value="owner">Propietario</option>
-            <option value="admin">Administradores</option>
-            <option value="user">Usuarios</option>
-          </select>
+          <label>
+            <span class="form-label">Filtrar por rol</span>
+            <select class="input-control" id="filtroRolUsuarios">
+              <option value="todos">Todos los roles</option>
+              <option value="owner">Propietario</option>
+              <option value="editor">Editor</option>
+              <option value="admin">Administradores</option>
+              <option value="user">Usuarios</option>
+            </select>
+          </label>
+          <label>
+            <span class="form-label">Ordenar por</span>
+            <select class="input-control" id="ordenUsuarios">
+              <option value="ascendente">↑ Rol (A–Z)</option>
+              <option value="descendente">↓ Rol (Z–A)</option>
+              <option value="creacion" disabled>◷ Fecha de creación (más recientes primero)</option>
+            </select>
+          </label>
         </div>
         <div class="table-wrap">
           <div class="table-scroll">
