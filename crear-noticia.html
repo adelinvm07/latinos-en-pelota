@@ -17,12 +17,6 @@
 
 <div class="app" id="crearNoticiaApp" style="display:none;">
 
-    <div class="mobile-topbar">
-        <a href="Panel-de-admin.html" class="btn btn-ghost btn-sm">← Volver al Panel</a>
-        <strong id="mobile-title">Crear Noticia</strong>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-publicar-mobile">Publicar</button>
-    </div>
-
     <aside class="sidebar">
         <div class="brand">
             <span class="marca-completa marca-panel"><img src="assets/logo-simbolo.png" alt="Latinos en Pelota" width="3118" height="1080"><img class="marca-tinta" src="assets/logo-simbolo.png" alt="" width="3118" height="1080"></span>
@@ -85,12 +79,7 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                         Vista Previa
                     </button>
-                    <button type="button" class="btn btn-ghost" id="btn-borrador">Guardar Borrador</button>
-                    <button type="button" class="btn btn-primary" id="btn-publicar">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                        <span id="btn-publicar-label">Publicar Noticia</span>
-                        <button type="button" class="btn btn-cancelar" id="btn-cancelar">Cancelar</button>
-                    </button>
+                    <button type="button" class="btn btn-cancelar" id="btn-cancelar">Cancelar</button>
                 </div>
                         <p id="aviso-nombre-autor" hidden>Para firmar la noticia, guarda tu nombre público en <a href="mi-perfil.html">Mi perfil</a>.</p>
             </div>
@@ -190,16 +179,7 @@
                          </div>
                         <span class="form-hint" style="margin-top:6px; display:block;">Puedes publicar hasta cinco noticias destacadas. La más reciente ocupa el espacio principal.</span>
                      </div>  
-                        <div class="status-picker">
-                            <button type="button" class="status-opt active" data-status="publicado" id="opt-publicado">
-                                <span class="status-dot"></span>
-                                Publicado
-                            </button>
-                            <button type="button" class="status-opt" data-status="borrador" id="opt-borrador">
-                                <span class="status-dot"></span>
-                                Borrador
-                            </button>
-                        </div>
+                        <p class="form-hint estado-noticia-actual" id="estado-noticia-actual" hidden></p>
 
                         <div style="display:flex;flex-direction:column;gap:10px;">
                             <button type="button" class="btn btn-primary" id="btn-sidebar-publicar" style="width:100%;">
@@ -293,7 +273,6 @@
     <div class="modal" style="max-width:800px;max-height:90vh;display:flex;flex-direction:column;">
         <div class="modal-header">
             <h3>Vista Previa del Lector</h3>
-            <button class="modal-close" id="btn-cerrar-preview">&times;</button>
         </div>
         <div class="modal-body" style="overflow-y:auto;flex:1;padding:28px 32px;">
             <article class="preview-article">
@@ -311,8 +290,7 @@
             </article>
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-ghost" id="btn-cerrar-preview-2">Seguir Editando</button>
-            <button type="button" class="btn btn-primary" id="btn-publicar-desde-preview">Publicar Ahora</button>
+            <button type="button" class="btn btn-ghost" id="btn-cerrar-preview">Seguir editando</button>
         </div>
     </div>
 </div>
@@ -321,7 +299,6 @@
     <div class="modal" style="max-width:440px;">
         <div class="modal-header">
             <h3>Nueva Categoría Rápida</h3>
-            <button class="modal-close" id="btn-cerrar-cat-rapida">&times;</button>
         </div>
         <form id="formCatRapida">
             <div class="modal-body">

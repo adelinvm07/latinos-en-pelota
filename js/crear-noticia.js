@@ -25,9 +25,9 @@
   var tipoPortadaUrl = document.getElementById("tipo-portada-url");
   var btnQuitarImagen = document.getElementById("btn-quitar-imagen");
 
-  var optPublicado = document.getElementById("opt-publicado");
-  var optBorrador = document.getElementById("opt-borrador");
-  var estadoActual = "publicado";
+  var botonPublicar = document.getElementById("btn-sidebar-publicar");
+  var botonBorrador = document.getElementById("btn-sidebar-borrador");
+  var botonesGuardado = [botonPublicar, botonBorrador];
 
   var archivoImagenSeleccionado = null;
   var urlImagenIngresada = "";
@@ -285,20 +285,6 @@
     subtituloCounter.textContent = len + " / 220";
   });
 
-  function setEstado(nuevoEstado) {
-    estadoActual = nuevoEstado;
-    if (nuevoEstado === "publicado") {
-      optPublicado.classList.add("active");
-      optBorrador.classList.remove("active");
-    } else {
-      optBorrador.classList.add("active");
-      optPublicado.classList.remove("active");
-    }
-  }
-
-  optPublicado.addEventListener("click", function () { setEstado("publicado"); });
-  optBorrador.addEventListener("click", function () { setEstado("borrador"); });
-
   async function cargarCategorias(selectIdToSelect) {
     if (!window.supabase) {
       console.warn("Cliente Supabase no disponible");
@@ -338,7 +324,6 @@
 
   var modalCatRapida = document.getElementById("modalNuevaCatRapida");
   var btnNuevaCatRapida = document.getElementById("btn-nueva-cat-rapida");
-  var btnCerrarCatRapida = document.getElementById("btn-cerrar-cat-rapida");
   var btnCancelarCatRapida = document.getElementById("btn-cancelar-cat-rapida");
   var formCatRapida = document.getElementById("formCatRapida");
   var inputNuevaCat = document.getElementById("nuevaCatRapidaInput");
@@ -357,7 +342,6 @@
   }
 
   if (btnNuevaCatRapida) btnNuevaCatRapida.addEventListener("click", abrirModalCatRapida);
-  if (btnCerrarCatRapida) btnCerrarCatRapida.addEventListener("click", cerrarModalCatRapida);
   if (btnCancelarCatRapida) btnCancelarCatRapida.addEventListener("click", cerrarModalCatRapida);
 
   if (formCatRapida) {
@@ -672,8 +656,6 @@
   var modalPreview = document.getElementById("modalPreview");
   var btnVistaPrevia = document.getElementById("btn-vista-previa");
   var btnCerrarPreview = document.getElementById("btn-cerrar-preview");
-  var btnCerrarPreview2 = document.getElementById("btn-cerrar-preview-2");
-  var btnPublicarDesdePreview = document.getElementById("btn-publicar-desde-preview");
 
   function abrirVistaPrevia() {
     var titulo = inputTitulo.value.trim() || "Título de la noticia";
@@ -713,13 +695,6 @@
 
   if (btnVistaPrevia) btnVistaPrevia.addEventListener("click", abrirVistaPrevia);
   if (btnCerrarPreview) btnCerrarPreview.addEventListener("click", cerrarVistaPrevia);
-  if (btnCerrarPreview2) btnCerrarPreview2.addEventListener("click", cerrarVistaPrevia);
-  if (btnPublicarDesdePreview) {
-    btnPublicarDesdePreview.addEventListener("click", function () {
-      cerrarVistaPrevia();
-      guardarNoticia("publicado");
-    });
-  }
 
   async function guardarNoticia(estado) {
     if (subiendoMultimedia) {
@@ -768,15 +743,7 @@
       return;
     }
 
-    var btnPub = document.getElementById("btn-publicar");
-    var btnPubMobile = document.getElementById("btn-publicar-mobile");
-    var btnPubSide = document.getElementById("btn-sidebar-publicar");
-    var btnBorr = document.getElementById("btn-borrador");
-    var btnBorrSide = document.getElementById("btn-sidebar-borrador");
-
-    [btnPub, btnPubMobile, btnPubSide, btnBorr, btnBorrSide].forEach(function (b) {
-      if (b) b.disabled = true;
-    });
+    botonesGuardado.forEach(function (boton) { boton.disabled = true; });
 
     if (mensajeEstado) {
       mensajeEstado.textContent = "Guardando…";
@@ -893,9 +860,7 @@
         mensajeEstado.style.color = "var(--danger)";
       }
 
-      [btnPub, btnPubMobile, btnPubSide, btnBorr, btnBorrSide].forEach(function (b) {
-        if (b) b.disabled = false;
-      });
+      botonesGuardado.forEach(function (boton) { boton.disabled = false; });
 
 
     }
@@ -904,13 +869,8 @@
 
   }
 
-  document.getElementById("btn-publicar").addEventListener("click", function () { guardarNoticia("publicado"); });
-  document.getElementById("btn-sidebar-publicar").addEventListener("click", function () { guardarNoticia("publicado"); });
-  var btnPubMob = document.getElementById("btn-publicar-mobile");
-  if (btnPubMob) btnPubMob.addEventListener("click", function () { guardarNoticia("publicado"); });
-
-  document.getElementById("btn-borrador").addEventListener("click", function () { guardarNoticia("borrador"); });
-  document.getElementById("btn-sidebar-borrador").addEventListener("click", function () { guardarNoticia("borrador"); });
+  botonPublicar.addEventListener("click", function () { guardarNoticia("publicado"); });
+  botonBorrador.addEventListener("click", function () { guardarNoticia("borrador"); });
 
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
@@ -1030,17 +990,11 @@
       var breadcrumbActual = document.getElementById("breadcrumb-actual");
       if (breadcrumbActual) breadcrumbActual.textContent = "Editar Noticia";
 
-      var mobileTitle = document.getElementById("mobile-title");
-      if (mobileTitle) mobileTitle.textContent = "Editar Noticia";
-
-      var btnPubLabel = document.getElementById("btn-publicar-label");
-      if (btnPubLabel) btnPubLabel.textContent = "Guardar cambios";
-
-      var btnSidePub = document.getElementById("btn-sidebar-publicar");
-      if (btnSidePub) btnSidePub.textContent = "Guardar cambios";
-
-      var btnMobPub = document.getElementById("btn-publicar-mobile");
-      if (btnMobPub) btnMobPub.textContent = "Guardar cambios";
+      var estadoActual = document.getElementById("estado-noticia-actual");
+      var esBorrador = data.estado === "borrador";
+      estadoActual.textContent = esBorrador ? "Estado actual: borrador" : "Estado actual: publicado";
+      estadoActual.hidden = false;
+      botonPublicar.textContent = esBorrador ? "Publicar noticia" : "Guardar cambios";
 
       inputTitulo.value = data.titulo || "";
       tituloCounter.textContent = inputTitulo.value.length + " / 120";
@@ -1048,8 +1002,6 @@
 
       inputSubtitulo.value = data.subtitulo || "";
       subtituloCounter.textContent = inputSubtitulo.value.length + " / 220";
-
-      setEstado(data.estado === "borrador" ? "borrador" : "publicado");
 
       await cargarCategorias(data.categoria_id);
 

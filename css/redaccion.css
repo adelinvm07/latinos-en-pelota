@@ -42,48 +42,8 @@
             color: var(--accent);
         }
 
-        /* Estado selector pills */
-        .status-picker {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            background: var(--badge-bg);
-            padding: 4px;
-            border-radius: var(--radius-xs);
-            margin-bottom: 16px;
-        }
-        .status-opt {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            padding: 8px 12px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-muted);
-            transition: all 0.15s;
-            border: none;
-            background: transparent;
-        }
-        .status-opt.active {
-            background: #FFFFFF;
-            color: var(--text);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-        }
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--text-muted);
-        }
-        .status-opt.active[data-status="publicado"] .status-dot {
-            background: var(--success);
-            box-shadow: 0 0 6px var(--success);
-        }
-        .status-opt.active[data-status="borrador"] .status-dot {
-            background: var(--warning);
+        .estado-noticia-actual {
+            margin-bottom: 12px;
         }
 
         .editor-wordcount {
