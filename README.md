@@ -121,14 +121,13 @@ latinos-en-pelota-1/
 │   ├── .gitkeep
 │   └── Logo latinos .png              # Official project logo and favicon
 ├── css/
-│   ├── admin.css                      # Styling for the CMS administration panel
+│   ├── admin.css                      # CMS panel and news drafting workspace
 │   ├── extras.css                     # Common modal, utility, and layout extras
-│   ├── pagPrincipal.css               # Styling for home page layout and hero section
-│   ├── redaccion.css                  # Styling for news drafting & editor workspace
-│   └── style.css                      # Global design system, typography, and theme
+│   ├── style.css                      # Global design system and public portal layout
+│   └── tema-estetico.css              # Enhanced visual treatment for public pages
 ├── js/
 │   ├── admin.js                       # Admin dashboard logic, CRUD operations, moderation
-│   ├── buscador.js                    # Live search, category tabs, and date filters
+│   ├── buscador.js                    # Portal search, category tabs, account state, and ad layout
 │   ├── consentimiento.js              # Cookie banner and user consent handler
 │   ├── crear-noticia.js               # Article editor logic, image upload, Quill integration
 │   ├── noticias.js                    # Article page renderer, comments, likes, ad banners

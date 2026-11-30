@@ -459,3 +459,106 @@
     }).format(new Date());
   }
 })();
+
+document.addEventListener("DOMContentLoaded", async function () {
+  const acceso = document.getElementById("btnPanelAdmin");
+  const enlaceCuenta = document.getElementById("enlaceCuenta");
+  const salidaCuenta = document.getElementById("salidaCuenta");
+  const cerrarSesion = document.getElementById("cerrarSesion");
+  const auth = window.supabase?.auth;
+  if (!auth || !acceso) return;
+
+  function mostrarCuenta(session) {
+    const rol = session?.user?.app_metadata?.role;
+    const esEditor = rol === "editor";
+    const tienePanel = esEditor || rol === "admin";
+    const destino = esEditor ? "Panel-de-editor.html" : "Panel-de-admin.html";
+    const etiqueta = esEditor ? "Panel editor" : tienePanel ? "Panel Admin" : "Iniciar sesión";
+
+    acceso.href = destino;
+    acceso.textContent = etiqueta;
+    if (enlaceCuenta) {
+      enlaceCuenta.href = destino;
+      enlaceCuenta.textContent = etiqueta;
+      enlaceCuenta.hidden = Boolean(session) && !tienePanel;
+    }
+    if (salidaCuenta) salidaCuenta.hidden = !session;
+  }
+
+  if (cerrarSesion) {
+    cerrarSesion.addEventListener("click", async function (evento) {
+      evento.preventDefault();
+      try {
+        const { error } = await auth.signOut({ scope: "local" });
+        if (error) throw error;
+        mostrarCuenta(null);
+      } catch (err) {
+        console.error("Error al cerrar sesión:", err);
+        alert("No se pudo cerrar la sesión. Inténtalo de nuevo.");
+      }
+    });
+  }
+
+  auth.onAuthStateChange((_evento, session) => mostrarCuenta(session));
+  try {
+    const { data, error } = await auth.getSession();
+    if (error) throw error;
+    mostrarCuenta(data.session);
+  } catch (err) {
+    console.error("Error al verificar la sesión:", err);
+  }
+});
+
+/* Mueve los banners de publicidad a la columna lateral al filtrar por categoría. */
+(function () {
+  "use strict";
+
+  var marca = "data-movido-categoria";
+  var pendiente = false;
+
+  function sincronizar() {
+    pendiente = false;
+    var main = document.querySelector("main.portal-main");
+    var lateral = document.getElementById("sidebar-anuncios");
+    if (!main || !lateral) return;
+
+    var enCategoria = main.classList.contains("filtrada-por-categoria");
+    var movidos = lateral.querySelectorAll("[" + marca + "]");
+
+    if (!enCategoria) {
+      movidos.forEach(function (el) { el.remove(); });
+      return;
+    }
+
+    var nuevos = main.querySelectorAll(".portal-contenido > .grid > .ad-banner");
+    if (!nuevos.length) return;
+
+    movidos.forEach(function (el) { el.remove(); });
+    nuevos.forEach(function (banner) {
+      banner.setAttribute(marca, "");
+      lateral.appendChild(banner);
+    });
+  }
+
+  function programar() {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(sincronizar);
+  }
+
+  function iniciar() {
+    sincronizar();
+    new MutationObserver(programar).observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", iniciar);
+  } else {
+    iniciar();
+  }
+})();
