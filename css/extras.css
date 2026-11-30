@@ -802,15 +802,31 @@ article.story .media video {
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
 .ad-card-lateral .btn-ad {
-  margin-top: 12px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-size: 12px;
-  letter-spacing: 0.2px;
-  box-shadow: 0 4px 12px rgba(242, 193, 78, 0.35);
-  transition: background 0.2s ease, transform 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14px;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  background: var(--le-navy, #0b1426);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  box-shadow: 0 5px 14px rgba(11, 20, 38, 0.22);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
-.ad-card-lateral:hover .btn-ad { background: #fff; transform: translateX(2px); }
+.ad-card-lateral:hover .btn-ad {
+  background: #fff;
+  color: var(--le-navy, #0b1426);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(11, 20, 38, 0.28);
+}
+.ad-card-lateral:focus-visible .btn-ad {
+  background: #fff;
+}
 
 /* Móvil: los anuncios van debajo del artículo, en horizontal */
 @media (max-width: 640px) {
