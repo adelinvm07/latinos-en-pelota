@@ -683,3 +683,209 @@ article.story .media video {
 #estado-video-redaccion:empty {
   display: none;
 }
+
+/* ===== Banners de publicidad entre las noticias ===== */
+.ad-banner {
+  grid-column: 1 / -1;          /* ocupa todo el ancho de la cuadrícula */
+  position: relative;
+  width: 100%;
+  margin: 4px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line, #e7e9ee);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.ad-banner a { display: block; position: relative; }
+.ad-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 200px;            /* un banner ancho se ve completo; una foto alta se recorta */
+  object-fit: cover;
+}
+.ad-banner-etiqueta {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: rgba(15, 26, 46, 0.75);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.ad-banner a:focus-visible { outline: 3px solid #235a98; outline-offset: -3px; }
+
+/* ===== Banners arriba de las tarjetas secundarias ===== */
+.destacadas-mosaico .ad-banner { grid-column: 1 / -1; align-self: center; margin: 0; }
+
+@media (min-width: 900px) {
+  .destacadas-mosaico.con-banner-medio {
+    /* banners (alto automático) · dos filas de tarjetas */
+    grid-template-rows: repeat(var(--banners, 1), auto) minmax(205px, auto) minmax(205px, auto);
+  }
+  .destacadas-mosaico.con-banner-medio .destacada-principal { grid-row: 1 / -1; }
+  .destacadas-mosaico.con-banner-medio .ad-banner { grid-column: 2 / span 2; }
+}
+
+/* ===== Página de la noticia: anuncios laterales más estéticos ===== */
+
+/* Los anuncios quedan junto al artículo (no pegados al borde de la pantalla) */
+.noticia-grid-layout.lateral-derecho {
+  max-width: 1080px;
+  margin-inline: auto;
+  gap: clamp(24px, 3vw, 40px);
+}
+.noticia-grid-layout .noticia-main-col {
+  flex: 1 1 0;
+  max-width: 760px;
+  margin-inline: 0;
+}
+
+/* Columna de anuncios: se queda visible mientras se lee */
+.noticia-sidebar-ad {
+  width: clamp(220px, 24vw, 280px);
+  gap: 20px;
+  position: sticky;
+  top: 24px;
+  align-self: flex-start;
+}
+
+/* Tarjeta */
+.ad-card-lateral {
+  max-width: none;
+  min-height: 0;
+  aspect-ratio: 4 / 5;
+  padding: 14px;
+  gap: 16px;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(15, 26, 46, 0.14), 0 2px 6px rgba(15, 26, 46, 0.08);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+}
+.ad-card-lateral:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px rgba(15, 26, 46, 0.22), 0 4px 10px rgba(15, 26, 46, 0.1);
+}
+.ad-card-lateral-imagen { transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.ad-card-lateral:hover .ad-card-lateral-imagen { transform: scale(1.06); }
+
+/* Degradado más suave: la foto se luce y el texto se lee */
+.ad-card-lateral::after {
+  background: linear-gradient(180deg,
+    rgba(15, 26, 46, 0.35) 0%,
+    rgba(15, 26, 46, 0) 32%,
+    rgba(15, 26, 46, 0.55) 68%,
+    rgba(15, 26, 46, 0.95) 100%);
+}
+
+/* Etiqueta discreta tipo "cristal" */
+.ad-card-lateral .ad-label {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(15, 26, 46, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 9px;
+  letter-spacing: 0.9px;
+}
+
+/* Texto y botón */
+.ad-card-lateral h3 {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+.ad-card-lateral .btn-ad {
+  margin-top: 12px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+  box-shadow: 0 4px 12px rgba(242, 193, 78, 0.35);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.ad-card-lateral:hover .btn-ad { background: #fff; transform: translateX(2px); }
+
+/* Móvil: los anuncios van debajo del artículo, en horizontal */
+@media (max-width: 640px) {
+  .noticia-sidebar-ad {
+    position: static;
+    width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 6px;
+  }
+  .noticia-sidebar-ad .ad-card-lateral {
+    flex: 0 0 min(78%, 260px);
+    scroll-snap-align: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ad-card-lateral, .ad-card-lateral-imagen, .ad-card-lateral .btn-ad { transition: none; }
+  .ad-card-lateral:hover { transform: none; }
+  .ad-card-lateral:hover .ad-card-lateral-imagen { transform: none; }
+}
+
+/* Mismos bordes que la imagen grande de la noticia */
+.ad-card-lateral {
+  border-radius: 8px;
+}
+.ad-card-lateral .ad-label {
+  border-radius: 6px;   /* la etiqueta también, para que combine */
+}
+.ad-card-lateral .btn-ad {
+  border-radius: 6px;   /* y el botón */
+}
+
+/* Banners del mosaico: más altos, como en la referencia */
+.destacadas-mosaico .ad-banner img {
+  aspect-ratio: 10 / 3;
+  min-height: 0;
+}
+
+@media (min-width: 900px) {
+  .destacadas-mosaico.con-banner-medio {
+    /* vuelve a las proporciones originales: noticia grande 2 partes, tarjetas 1 + 1 */
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--banners, 1), auto) minmax(190px, auto) minmax(190px, auto);
+  }
+}
+
+/* La noticia grande tiene altura fija; los banners ya no la estiran */
+@media (min-width: 900px) {
+  .destacadas-mosaico.con-banner-medio {
+    --alto-mosaico: 600px;               /* altura total del mosaico (= altura de la noticia grande) */
+    height: var(--alto-mosaico);
+    /* banners con su alto natural; las dos filas de tarjetas se reparten lo que sobre */
+    grid-template-rows: repeat(var(--banners, 1), auto) minmax(110px, 1fr) minmax(110px, 1fr);
+  }
+  .destacadas-mosaico.con-banner-medio .destacada-tarjeta { min-height: 0; }
+}
+/* Banners con altura fija (no crecen con el ancho de la pantalla) */
+.destacadas-mosaico { --alto-banner: 130px; }
+.destacadas-mosaico .ad-banner img {
+  aspect-ratio: auto;
+  height: var(--alto-banner);
+  min-height: 0;
+  max-height: none;
+  object-fit: cover;
+}
+
+/* Tarjetas de nuevo a su tamaño normal */
+@media (min-width: 900px) {
+  .destacadas-mosaico.con-banner-medio {
+    height: auto;
+    grid-template-rows: repeat(var(--banners, 1), auto) minmax(205px, auto) minmax(205px, auto);
+  }
+  .destacadas-mosaico.con-banner-medio .destacada-tarjeta { min-height: 205px; }
+}
+@media (max-width: 899px) {
+  .destacadas-mosaico { --alto-banner: 100px; }
+}

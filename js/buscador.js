@@ -17,6 +17,10 @@
 
   var IMAGEN_PLACEHOLDER = "https://commons.wikimedia.org/wiki/Special:FilePath/Etihad%20Stadium.jpg";
 
+  // Anuncios ya cargados desde Supabase (mezclados y sin duplicados)
+  var anunciosCargados = false;
+  var anunciosPortada = [];
+
   function obtenerClaseTag(categoria) {
     if (!categoria) return "futbol-red";
     var catLower = categoria.toLowerCase();
@@ -103,6 +107,18 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  // Banner horizontal: la imagen del anuncio se muestra completa y es el enlace
+  function htmlBanner(ad) {
+    return (
+      '<div class="ad-banner">' +
+        '<a href="' + escapeHtml(ad.enlace_url) + '" target="_blank" rel="noopener noreferrer sponsored">' +
+          '<span class="ad-banner-etiqueta">PUBLICIDAD</span>' +
+          '<img src="' + escapeHtml(ad.imagen_url) + '" alt="' + escapeHtml(ad.titulo) + '" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + IMAGEN_PLACEHOLDER + '\'">' +
+        '</a>' +
+      '</div>'
+    );
   }
 
   async function cargarNoticias() {
@@ -231,12 +247,33 @@
       }).join("") : "";
     }
 
+    // Hasta 2 banners arriba de las tarjetas secundarias, uno debajo del otro:
+    // justo después de la noticia principal, encima de las demás tarjetas
+    var ANUNCIOS_EN_MEDIO = 2;
+    var anunciosMedio = [];
+    if (mosaicoDestacadas) {
+      mosaicoDestacadas.classList.remove("con-banner-medio");
+      mosaicoDestacadas.style.removeProperty("--banners");
+    }
+    if (mostrarHero && mosaicoDestacadas && destacadas.length >= 4 && anunciosPortada.length) {
+      var tarjetaAntes = mosaicoDestacadas.children[0];
+      if (tarjetaAntes) {
+        anunciosMedio = anunciosPortada.slice(0, ANUNCIOS_EN_MEDIO);
+        tarjetaAntes.insertAdjacentHTML("afterend", anunciosMedio.map(htmlBanner).join(""));
+        mosaicoDestacadas.classList.add("con-banner-medio");
+        mosaicoDestacadas.style.setProperty("--banners", String(anunciosMedio.length));
+      }
+    }
+    // Los demás anuncios (si hay) van entre las noticias de la cuadrícula de abajo
+    var anunciosGrid = anunciosPortada.slice(anunciosMedio.length);
+
     var idsDestacadas = new Set(mostrarHero ? destacadas.map(function (n) { return n.id; }) : []);
     var noticiasGrid = lista.filter(function (n) { return !idsDestacadas.has(n.id); });
 
     if (noticiasGrid.length === 0) {
       if (mostrarHero) {
-        gridNoticias.innerHTML = "";
+        // Todas las noticias están en el mosaico: los banners van justo debajo
+        gridNoticias.innerHTML = anunciosGrid.map(htmlBanner).join("");
         return;
       }
 
@@ -253,10 +290,19 @@
     }
 
     // Renderizado con retraso de animación en cascada para suavidad (Requisito 3)
-    gridNoticias.innerHTML = noticiasGrid.map(function (item, index) {
+    // Los banners se reparten entre las noticias (cada anuncio se usa una sola vez).
+    // El paso es par para que la cuadrícula de 2 columnas no quede con huecos.
+    var totalNoticias = noticiasGrid.length;
+    var totalAnuncios = anunciosGrid.length;
+    var ANUNCIO_CADA = totalNoticias >= 12
+      ? 6
+      : 2 * Math.max(1, Math.floor(totalNoticias / (2 * (totalAnuncios + 1))));
+    var anunciosPendientes = anunciosGrid.slice();
+
+    var htmlGrid = noticiasGrid.map(function (item, index) {
       var enlace = urlNoticia(item);
       var delay = (index * 0.05).toFixed(2);
-      return (
+      var tarjeta = (
         '<article class="story" style="animation-delay: ' + delay + 's;">' +
           '<div class="media">' +
             '<a href="' + enlace + '" style="display:block;height:100%">' +
@@ -270,7 +316,19 @@
           '<div class="byline">' + (item.video ? '<span class="portada-video-etiqueta">▶ Video</span>' : "") + escapeHtml(item.autor) + (item.fecha ? ' · ' + escapeHtml(item.fecha) : '') + '</div>' +
         '</article>'
       );
+
+      // Banner en medio de las noticias (nunca después de la última)
+      var posicion = index + 1;
+      if (posicion % ANUNCIO_CADA === 0 && posicion < totalNoticias && anunciosPendientes.length) {
+        tarjeta += htmlBanner(anunciosPendientes.shift());
+      }
+      return tarjeta;
     }).join("");
+
+    // Con muy pocas noticias puede no haber "medio": los banners que sobren van al final
+    htmlGrid += anunciosPendientes.length === totalAnuncios ? anunciosPendientes.map(htmlBanner).join("") : "";
+
+    gridNoticias.innerHTML = htmlGrid;
   }
 
   function inicializarEventos() {
@@ -306,8 +364,6 @@
     });
   }
 
-  var anunciosCargados = false;
-
   function barajar(arr) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -320,9 +376,8 @@
   }
 
   async function cargarAnuncios() {
-    var asideSidebar = document.getElementById("sidebar-anuncios");
-    if (!asideSidebar || !window.supabase) return;
-    if (anunciosCargados && asideSidebar.children.length > 0) return;
+    if (!window.supabase) return;
+    if (anunciosCargados) return;
 
     try {
       var { data, error } = await window.supabase
@@ -335,24 +390,14 @@
       anunciosCargados = true;
       var anunciosAleatorios = barajar(data || []);
       var vistos = new Set();
-      var anunciosSinDuplicados = anunciosAleatorios.filter(function (ad) {
+      anunciosPortada = anunciosAleatorios.filter(function (ad) {
         if (!ad || vistos.has(ad.id)) return false;
         vistos.add(ad.id);
         return true;
       });
 
-      asideSidebar.innerHTML = anunciosSinDuplicados.map(function (ad) {
-        return (
-          '<a class="ad-card-lateral" href="' + escapeHtml(ad.enlace_url) + '" target="_blank" rel="noopener noreferrer">' +
-            '<span class="ad-label">PUBLICIDAD</span>' +
-            '<img class="ad-card-lateral-imagen" src="' + escapeHtml(ad.imagen_url) + '" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + IMAGEN_PLACEHOLDER + '\'">' +
-            '<div class="ad-card-lateral-texto">' +
-              '<h3>' + escapeHtml(ad.titulo) + '</h3>' +
-              '<span class="btn-ad">Ver oferta ↗</span>' +
-            '</div>' +
-          '</a>'
-        );
-      }).join("");
+      // Si las noticias ya estaban pintadas, se vuelve a pintar para insertar los banners
+      if (todasLasNoticias.length) aplicarFiltros();
 
     } catch (e) {
       console.warn("No se pudieron cargar anuncios dinámicos de Supabase:", e);
@@ -392,6 +437,8 @@
     await cargarCategorias();
     inicializarEventos();
     await Promise.all([cargarNoticias(), cargarAnuncios()]);
+    // Garantiza que, cargue primero lo que cargue, los anuncios aparezcan en el mosaico
+    if (todasLasNoticias.length) aplicarFiltros();
     window.addEventListener("preferencias-cookies", aplicarPreferenciasPortada);
     aplicarPreferenciasPortada();
   }
