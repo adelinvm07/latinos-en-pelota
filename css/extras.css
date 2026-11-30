@@ -861,6 +861,12 @@ article.story .media video {
     min-width: 0;
     max-width: 100%;
     margin: 0;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .noticia-wrap .noticia-grid-layout .noticia-main-col {
+    overflow: visible;
   }
 
   .noticia h1 {
