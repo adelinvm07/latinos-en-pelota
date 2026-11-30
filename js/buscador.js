@@ -3,6 +3,7 @@
 
   var todasLasNoticias = [];
   var categoriaActiva = null;
+  var categoriaActivaNombre = "";
   var textoBusqueda = "";
   var filtroFechaActivo = "todas";
   var visitaRegistrada = false;
@@ -81,6 +82,7 @@
           var tab = document.createElement("a");
           tab.href = "#";
           tab.dataset.categoriaId = cat.id;
+          tab.dataset.categoriaNombre = cat.nombre;
           tab.textContent = cat.nombre;
           contenedorTabs.insertBefore(tab, navControlsEl);
         });
@@ -168,9 +170,19 @@
     if (!gridNoticias) return;
 
     var now = new Date();
+    var normalizarTexto = function (valor) {
+      return String(valor || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    };
+    var nombreCategoriaActiva = normalizarTexto(categoriaActivaNombre);
 
     var noticiasFiltradas = todasLasNoticias.filter(function (noticia) {
-      var coincideCategoria = categoriaActiva === null || noticia.categoriaId === categoriaActiva;
+      var coincideCategoria = categoriaActiva === null ||
+        noticia.categoriaId === categoriaActiva ||
+        (nombreCategoriaActiva !== "" && normalizarTexto(noticia.categoria) === nombreCategoriaActiva);
 
       var term = textoBusqueda.toLowerCase();
       var coincideTexto = !term ||
@@ -209,8 +221,21 @@
       escapeHtml(url) + '"></video>';
   }
 
+  function renderizarAnunciosCategoria() {
+    var lateral = document.getElementById("sidebar-anuncios");
+    var main = document.querySelector("main.portal-main");
+    if (!lateral || !main) return;
+
+    lateral.innerHTML = "";
+    if (categoriaActiva === null) return;
+
+    lateral.innerHTML = anunciosPortada.map(htmlBanner).join("");
+  }
+
   function renderizarResultados(lista) {
     if (!gridNoticias) return;
+
+    renderizarAnunciosCategoria();
 
     var esFiltroAntiguo = ["mes_pasado", "hace_2_meses", "mas_2_meses"].indexOf(filtroFechaActivo) !== -1;
 
@@ -265,7 +290,9 @@
       }
     }
     // Los demás anuncios (si hay) van entre las noticias de la cuadrícula de abajo
-    var anunciosGrid = anunciosPortada.slice(anunciosMedio.length);
+    var anunciosGrid = categoriaActiva === null
+      ? anunciosPortada.slice(anunciosMedio.length)
+      : [];
 
     var idsDestacadas = new Set(mostrarHero ? destacadas.map(function (n) { return n.id; }) : []);
     var noticiasGrid = lista.filter(function (n) { return !idsDestacadas.has(n.id); });
@@ -282,7 +309,7 @@
         : 'No hay noticias que coincidan con los filtros seleccionados.';
 
       gridNoticias.innerHTML =
-        '<div style="grid-column: 1/-1; text-align: center; padding: 50px 20px; background: #fff; border-radius: 12px; border: 1px solid var(--border-soft); box-shadow: var(--shadow-card);">' +
+        '<div class="sin-resultados" style="grid-column: 1/-1; text-align: center; padding: 50px 20px; background: #fff; border-radius: 12px; border: 1px solid var(--border-soft); box-shadow: var(--shadow-card);">' +
           '<h3 style="margin: 0 0 8px; font-size: 18px; color: var(--navy);">Sin resultados</h3>' +
           '<p style="margin: 0; font-size: 14px; color: var(--text-muted);">' + mensaje + '</p>' +
         '</div>';
@@ -359,6 +386,7 @@
         tabs.forEach(function (t) { t.classList.remove("active"); });
         this.classList.add("active");
         categoriaActiva = this.dataset.categoriaId || null;
+        categoriaActivaNombre = this.dataset.categoriaNombre || "";
         aplicarFiltros();
       });
     });
@@ -508,57 +536,3 @@ document.addEventListener("DOMContentLoaded", async function () {
     console.error("Error al verificar la sesión:", err);
   }
 });
-
-/* Mueve los banners de publicidad a la columna lateral al filtrar por categoría. */
-(function () {
-  "use strict";
-
-  var marca = "data-movido-categoria";
-  var pendiente = false;
-
-  function sincronizar() {
-    pendiente = false;
-    var main = document.querySelector("main.portal-main");
-    var lateral = document.getElementById("sidebar-anuncios");
-    if (!main || !lateral) return;
-
-    var enCategoria = main.classList.contains("filtrada-por-categoria");
-    var movidos = lateral.querySelectorAll("[" + marca + "]");
-
-    if (!enCategoria) {
-      movidos.forEach(function (el) { el.remove(); });
-      return;
-    }
-
-    var nuevos = main.querySelectorAll(".portal-contenido > .grid > .ad-banner");
-    if (!nuevos.length) return;
-
-    movidos.forEach(function (el) { el.remove(); });
-    nuevos.forEach(function (banner) {
-      banner.setAttribute(marca, "");
-      lateral.appendChild(banner);
-    });
-  }
-
-  function programar() {
-    if (pendiente) return;
-    pendiente = true;
-    requestAnimationFrame(sincronizar);
-  }
-
-  function iniciar() {
-    sincronizar();
-    new MutationObserver(programar).observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["class"]
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", iniciar);
-  } else {
-    iniciar();
-  }
-})();

@@ -827,6 +827,80 @@ article.story .media video {
     scroll-snap-align: start;
   }
 }
+
+/* Lectura móvil: el artículo ocupa el viewport y los anuncios quedan después del contenido. */
+@media (max-width: 640px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .noticia-wrap {
+    width: 100%;
+    max-width: 100% !important;
+    margin: 0;
+    padding: 12px 10px 32px !important;
+  }
+
+  .noticia-grid-layout,
+  .noticia-grid-layout.lateral-derecho,
+  .noticia-grid-layout.lateral-izquierdo {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-direction: column !important;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 16px;
+  }
+
+  .noticia-grid-layout .noticia-main-col,
+  .noticia-main-col {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .noticia h1 {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .noticia .subtitulo,
+  .noticia .contenido,
+  .noticia .byline,
+  .noticia .portada {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .noticia .contenido {
+    font-size: 16px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  .noticia .contenido img,
+  .noticia .contenido video,
+  .noticia .contenido iframe,
+  .noticia .contenido table,
+  .noticia .portada img,
+  .noticia .portada video {
+    max-width: 100%;
+  }
+
+  .noticia-sidebar-ad {
+    order: 2;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .noticia-sidebar-ad:empty {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .ad-card-lateral, .ad-card-lateral-imagen, .ad-card-lateral .btn-ad { transition: none; }
   .ad-card-lateral:hover { transform: none; }

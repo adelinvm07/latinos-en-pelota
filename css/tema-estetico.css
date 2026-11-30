@@ -351,6 +351,14 @@ main.portal-main .portal-contenido > .grid > :not(article):not(.ad-banner):not(.
   border-radius: var(--le-radius);
   box-shadow: var(--le-shadow);
 }
+
+main.portal-main .portal-contenido > .grid > .sin-resultados {
+  width: min(100%, 560px);
+  margin-inline: auto;
+  align-self: center;
+  justify-self: center;
+  text-align: center;
+}
 /* ---------- Política de privacidad: texto justificado ---------- */
 .priv-contenido p,
 .priv-contenido li {
