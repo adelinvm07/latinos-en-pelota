@@ -1,11 +1,3 @@
-@font-face {
-    font-family: 'Varsity';
-    src: url('../assets/fonts/varsity.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
 :root {
     --navy: #0f1c30;
     --navy-dark: #0a1422;
@@ -26,7 +18,7 @@
     --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
     --shadow-hover: 0 10px 25px rgba(0,0,0,0.1);
 
-    --font-display: 'Varsity', 'Arial Narrow', sans-serif;
+    --font-display: 'Arial Narrow', Arial, sans-serif;
     --font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -57,17 +49,17 @@ header {
     padding: 1.125rem 2.5rem;
     display: flex;
     justify-content: space-between;
-    align-items: Left;
+    align-items: center;
 }
 
 .brand {
     display: flex;
-    align-items: Left;
+    align-items: center;
     gap: 0.875rem;
 }
 
 .brand-mark {
-    background: url('../assets/logo-latinos.png') Left / contain no-repeat;
+    background: url('../assets/Logo latinos .png') center / contain no-repeat;
     width: 54px;
     height: 54px;
     flex-shrink: 0;

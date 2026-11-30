@@ -119,7 +119,8 @@ flowchart TD
 latinos-en-pelota-1/
 ├── assets/
 │   ├── .gitkeep
-│   └── Logo latinos .png              # Official project logo and favicon
+│   ├── Logo latinos .png              # Official project logo and favicon
+│   └── logo-simbolo.png               # Horizontal logo for the portal and CMS
 ├── css/
 │   ├── admin.css                      # CMS panel and news drafting workspace
 │   ├── extras.css                     # Common modal, utility, and layout extras
@@ -130,7 +131,9 @@ latinos-en-pelota-1/
 │   ├── buscador.js                    # Portal search, category tabs, account state, and ad layout
 │   ├── consentimiento.js              # Cookie banner and user consent handler
 │   ├── crear-noticia.js               # Article editor logic, image upload, Quill integration
+│   ├── media-noticias.js              # Safe rendering of article images, video, and rich content
 │   ├── noticias.js                    # Article page renderer, comments, likes, ad banners
+│   ├── perfil.js                      # Public profile name management
 │   ├── privacidad.js                  # Privacy policy tab and navigation logic
 │   ├── recuperar-contrasena.js        # Password reset and recovery flow
 │   └── supabase-config.js             # Supabase client initialization & header date script
@@ -138,10 +141,14 @@ latinos-en-pelota-1/
 ├── crear-noticia.html                 # News editor and article authoring interface
 ├── index.html                         # Entry point redirecting to main news feed
 ├── latinos-en-pelota.html             # Main public portal and news feed
+├── mi-perfil.html                     # Public profile settings
 ├── noticia.html                       # Individual news story viewing page
 ├── Panel-de-admin.html                # CMS admin dashboard & authentication view
+├── Panel-de-editor.html               # CMS editor dashboard
 ├── politica-de-privacidad.html        # Privacy policy & cookie terms page
 ├── recuperar-contrasena.html          # Password recovery request interface
+├── supabase/
+│   └── migrations/                    # Database changes for editor roles and media
 └── README.md                          # Project documentation
 ```
 
@@ -179,7 +186,7 @@ To run or preview this project locally, all you need is a modern web browser and
 
 ## ⚙️ Configuration & Backend Setup
 
-The application communicates with a Supabase project defined in [js/supabase-config.js](file:///c:/Users/rober/OneDrive/Escritorio/Codigos%20Gitgub/latinos-en-pelota-1/js/supabase-config.js):
+The application communicates with a Supabase project defined in [js/supabase-config.js](./js/supabase-config.js):
 
 ```javascript
 const SUPABASE_URL = 'https://<your-project>.supabase.co';
@@ -189,11 +196,11 @@ const SUPABASE_ANON_KEY = '<your-anon-key>';
 ### Database Schema Requirements
 For a custom deployment, ensure your Supabase instance contains the following resources:
 - **Tables**:
-  - `noticias`: Stores articles (`id`, `titulo`, `subtitulo`, `contenido`, `categoria_id`, `imagen_url`, `es_destacada`, `estado`, `vistas`, `fecha_publicacion`, `created_at`).
+  - `noticias`: Stores articles (`id`, `slug`, `titulo`, `subtitulo`, `contenido`, `categoria_id`, `autor_id`, `autor`, `imagen_url`, `portada_video_url`, `es_destacada`, `estado`, `publicado_en`).
   - `categorias`: Sports categories (`id`, `nombre`, `slug`, `color`).
-  - `comentarios`: Reader comments (`id`, `noticia_id`, `autor`, `texto`, `estado`, `created_at`).
+  - `comentarios`: Reader comments (`id`, `noticia_id`, `user_id`, `autor`, `contenido`, `estado`, `created_at`, `parent_id`).
   - `comentario_likes`: User reactions (`id`, `comentario_id`, `user_id`, `created_at`).
-  - `anuncios`: Advertising banners (`id`, `titulo`, `enlace_url`, `imagen_url`, `posicion`, `activo`).
+  - `anuncios`: Advertising banners (`id`, `titulo`, `enlace_url`, `imagen_url`, `ubicacion`, `activo`).
 - **Views**:
   - `noticias_publicadas`: Filtered view of published articles with category relationships.
   - `categorias_con_conteo_noticias`: Aggregate view for category article counts.

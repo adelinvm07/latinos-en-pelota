@@ -927,7 +927,7 @@ button, input, select, textarea { font-family: inherit; }
   width: 42px;
   height: 42px;
   border-radius: 11px;
-  background: url('../assets/Logo\ latinos\ .png') center / contain no-repeat;
+  background: url('../assets/Logo latinos .png') center / contain no-repeat;
   flex-shrink: 0;
   text-indent: -9999px;
   overflow: hidden;
