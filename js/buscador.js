@@ -254,7 +254,7 @@
     if (mosaicoDestacadas) {
       mosaicoDestacadas.setAttribute("aria-busy", "false");
       mosaicoDestacadas.dataset.total = String(mostrarHero ? destacadas.length : 0);
-      mosaicoDestacadas.innerHTML = mostrarHero ? destacadas.map(function (n, index) {
+      var tarjetasDestacadas = mostrarHero ? destacadas.map(function (n, index) {
         return (
           '<article class="destacada-tarjeta' + (index === 0 ? ' destacada-principal' : '') + '">' +
             '<a class="destacada-enlace" href="' + urlNoticia(n) + '">' +
@@ -269,7 +269,12 @@
             '</a>' +
           '</article>'
         );
-      }).join("") : "";
+      }) : [];
+      mosaicoDestacadas.innerHTML = mostrarHero
+        ? tarjetasDestacadas[0] + (tarjetasDestacadas.length > 1
+          ? '<div class="destacadas-secundarias">' + tarjetasDestacadas.slice(1).join("") + '</div>'
+          : "")
+        : "";
     }
 
     // Hasta 2 banners arriba de las tarjetas secundarias, uno debajo del otro:
