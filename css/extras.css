@@ -401,6 +401,41 @@ main.portal-main.filtrada-por-categoria .portal-contenido > .grid {
   }
 }
 
+main.portal-main.filtrada-por-fecha .portal-inferior {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+main.portal-main.filtrada-por-fecha .portal-contenido > .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 24px);
+}
+
+main.portal-main.filtrada-por-fecha .portal-contenido > .grid > article.story {
+  min-width: 0;
+  padding: 14px;
+}
+
+main.portal-main.filtrada-por-fecha .portal-contenido > .grid > article.story .media {
+  aspect-ratio: 16 / 9;
+}
+
+main.portal-main.filtrada-por-fecha .portal-contenido > .grid > .ad-banner {
+  max-width: 680px;
+  justify-self: center;
+  margin: 0;
+}
+
+main.portal-main.filtrada-por-fecha .portal-contenido > .grid > .ad-banner img {
+  height: clamp(100px, 9vw, 130px);
+  max-height: none;
+}
+
+@media (max-width: 560px) {
+  main.portal-main.filtrada-por-fecha .portal-contenido > .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* El logo conserva su lugar a la izquierda en los encabezados móviles. */
 @media (max-width: 900px) {
   header.site {

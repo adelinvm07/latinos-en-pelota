@@ -237,17 +237,16 @@
 
     renderizarAnunciosCategoria();
 
-    var esFiltroAntiguo = ["mes_pasado", "hace_2_meses", "mas_2_meses"].indexOf(filtroFechaActivo) !== -1;
-
     var destacadas = lista.filter(function (n) { return n.esDestacada; }).slice(0, 5);
     if (!destacadas.length && lista.length) destacadas = [lista[0]];
 
     var mostrarHero = categoriaActiva === null && textoBusqueda.length === 0 &&
-                      !esFiltroAntiguo && destacadas.length > 0;
+                      filtroFechaActivo === "todas" && destacadas.length > 0;
     var mainEl = document.querySelector("main");
     if (mainEl) {
       mainEl.classList.toggle("sin-hero", !mostrarHero);
       mainEl.classList.toggle("filtrada-por-categoria", categoriaActiva !== null);
+      mainEl.classList.toggle("filtrada-por-fecha", categoriaActiva === null && filtroFechaActivo !== "todas");
     }
     if (bloqueDestacadas) bloqueDestacadas.hidden = !mostrarHero;
 
@@ -315,15 +314,26 @@
       return;
     }
 
+    if (filtroFechaActivo !== "todas" && categoriaActiva === null) {
+      var maxAnunciosFiltrados = Math.max(1, Math.ceil(noticiasGrid.length / 4));
+      anunciosGrid = anunciosGrid.slice(0, maxAnunciosFiltrados);
+    }
+
     // Renderizado con retraso de animación en cascada para suavidad (Requisito 3)
-    // Los banners se reparten entre las noticias (cada anuncio se usa una sola vez).
-    // El paso es par para que la cuadrícula de 2 columnas no quede con huecos.
     var totalNoticias = noticiasGrid.length;
-    var totalAnuncios = anunciosGrid.length;
-    var ANUNCIO_CADA = totalNoticias >= 12
-      ? 6
-      : 2 * Math.max(1, Math.floor(totalNoticias / (2 * (totalAnuncios + 1))));
     var anunciosPendientes = anunciosGrid.slice();
+    var posicionesDisponibles = [];
+    for (var posicionDisponible = 2; posicionDisponible < totalNoticias; posicionDisponible += 2) {
+      posicionesDisponibles.push(posicionDisponible);
+    }
+    var anunciosIntercalados = Math.min(anunciosPendientes.length, posicionesDisponibles.length);
+    var posicionesAnuncios = Object.create(null);
+    for (var indiceAnuncio = 0; indiceAnuncio < anunciosIntercalados; indiceAnuncio++) {
+      var indicePosicion = anunciosIntercalados === 1
+        ? Math.floor((posicionesDisponibles.length - 1) / 2)
+        : Math.round(indiceAnuncio * (posicionesDisponibles.length - 1) / (anunciosIntercalados - 1));
+      posicionesAnuncios[posicionesDisponibles[indicePosicion]] = true;
+    }
 
     var htmlGrid = noticiasGrid.map(function (item, index) {
       var enlace = urlNoticia(item);
@@ -345,14 +355,14 @@
 
       // Banner en medio de las noticias (nunca después de la última)
       var posicion = index + 1;
-      if (posicion % ANUNCIO_CADA === 0 && posicion < totalNoticias && anunciosPendientes.length) {
+      if (posicionesAnuncios[posicion] && anunciosPendientes.length) {
         tarjeta += htmlBanner(anunciosPendientes.shift());
       }
       return tarjeta;
     }).join("");
 
-    // Con muy pocas noticias puede no haber "medio": los banners que sobren van al final
-    htmlGrid += anunciosPendientes.length === totalAnuncios ? anunciosPendientes.map(htmlBanner).join("") : "";
+    // Los anuncios que no quepan entre las noticias van al final de la cuadrícula.
+    htmlGrid += anunciosPendientes.map(htmlBanner).join("");
 
     gridNoticias.innerHTML = htmlGrid;
   }
