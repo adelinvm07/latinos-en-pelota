@@ -35,7 +35,7 @@ header.site {
 
 header.site .marca-portal { width: auto; }
 header.site .marca-portal img {
-  height: clamp(48px, 6vw, 64px);
+  height: clamp(48px, 7vw, 84px);
   width: auto;
 }
 

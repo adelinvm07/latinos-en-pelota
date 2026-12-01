@@ -254,7 +254,7 @@
     if (mosaicoDestacadas) {
       mosaicoDestacadas.setAttribute("aria-busy", "false");
       mosaicoDestacadas.dataset.total = String(mostrarHero ? destacadas.length : 0);
-      var tarjetasDestacadas = mostrarHero ? destacadas.map(function (n, index) {
+      mosaicoDestacadas.innerHTML = mostrarHero ? destacadas.map(function (n, index) {
         return (
           '<article class="destacada-tarjeta' + (index === 0 ? ' destacada-principal' : '') + '">' +
             '<a class="destacada-enlace" href="' + urlNoticia(n) + '">' +
@@ -269,16 +269,10 @@
             '</a>' +
           '</article>'
         );
-      }) : [];
-      mosaicoDestacadas.innerHTML = mostrarHero
-        ? tarjetasDestacadas[0] + (tarjetasDestacadas.length > 1
-          ? '<div class="destacadas-secundarias">' + tarjetasDestacadas.slice(1).join("") + '</div>'
-          : "")
-        : "";
+      }).join("") : "";
     }
 
-    // Hasta 2 banners arriba de las tarjetas secundarias, uno debajo del otro:
-    // justo después de la noticia principal, encima de las demás tarjetas
+    // Hasta 2 banners entre las dos filas de noticias secundarias.
     var ANUNCIOS_EN_MEDIO = 2;
     var anunciosMedio = [];
     if (mosaicoDestacadas) {
@@ -286,10 +280,10 @@
       mosaicoDestacadas.style.removeProperty("--banners");
     }
     if (mostrarHero && mosaicoDestacadas && destacadas.length >= 4 && anunciosPortada.length) {
-      var tarjetaAntes = mosaicoDestacadas.children[0];
-      if (tarjetaAntes) {
+      var segundaNoticiaSecundaria = mosaicoDestacadas.children[2];
+      if (segundaNoticiaSecundaria) {
         anunciosMedio = anunciosPortada.slice(0, ANUNCIOS_EN_MEDIO);
-        tarjetaAntes.insertAdjacentHTML("afterend", anunciosMedio.map(htmlBanner).join(""));
+        segundaNoticiaSecundaria.insertAdjacentHTML("afterend", anunciosMedio.map(htmlBanner).join(""));
         mosaicoDestacadas.classList.add("con-banner-medio");
         mosaicoDestacadas.style.setProperty("--banners", String(anunciosMedio.length));
       }
