@@ -31,3 +31,6 @@ build/
 
 # Diagrama local del esquema de la base de datos
 assets/Tablas de base de datos.png
+
+# Carpeta local de Supabase
+supabase/
