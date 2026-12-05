@@ -16,6 +16,8 @@
 
 The platform is designed to provide sports fans with real-time news updates, breaking headlines, rich media articles, and interactive community features, while equipping journalists and site administrators with a full-featured content management system (CMS) to manage the entire publication lifecycle without needing complex server maintenance.
 
+**Production site:** [https://latinosenpelota.com](https://latinosenpelota.com)
+
 ### Key Capabilities
 
 #### 🌐 Public News Portal
@@ -38,6 +40,36 @@ The platform is designed to provide sports fans with real-time news updates, bre
 - **Comment Moderation System**: Real-time moderation pipeline to approve, filter, or delete comments submitted by readers.
 - **Ad Management**: Manage sponsor banners, external redirect links, and targeted placements.
 - **User Administration**: Administrative monitoring of registered users, roles, and profiles.
+
+## 🖥️ System Interfaces
+
+The portal consists of public interfaces and panels protected by Supabase Auth and RLS. All routes are relative to the production domain [https://latinosenpelota.com](https://latinosenpelota.com).
+
+| Interface | File / route | Access | Purpose |
+|---|---|---|---|
+| Entry point | `index.html` (`/`) | Public | Redirects to the news portal. |
+| Public portal | `latinos-en-pelota.html` | Public | Home page with featured hero, categories, search, date filter, and ads. |
+| Article | `noticia.html?slug=...` or `noticia.html?id=...` | Public | Article reading, multimedia, comments, replies, likes, and sidebar ads. |
+| My profile | `mi-perfil.html` | Authenticated users | Change the public display name used in bylines and comments. |
+| Sign-in and registration | `Panel-de-admin.html` without a session | Public | Sign in, create an account, and recover access. |
+| Admin Panel | `Panel-de-admin.html` with the `admin` role | Administrator | Overview, news, categories, comments, advertising, users, and traffic. |
+| Editor Panel | `Panel-de-editor.html` with the `editor` role | Editor | My news and moderation of comments on their own articles. |
+| News editor | `crear-noticia.html` and `crear-noticia.html?id=...` | Administrator and editor | Create or edit articles with Quill, cover media, multimedia, drafts, and publishing. |
+| Password recovery | `recuperar-contrasena.html` | Public | Request a reset link and set a new password. |
+| Privacy policy | `politica-de-privacidad.html` | Public | Privacy, cookie, and consent information. |
+
+`correo-confirmacion.html` is the HTML template for the account confirmation email; it is not a navigable portal screen.
+
+### Access by Role
+
+| Role | Allowed interfaces |
+|---|---|
+| `anonymous` | Portal, article, privacy, password recovery, and sign-in/registration. |
+| `user` | Everything above plus My profile, comments, replies, and likes. |
+| `editor` | Public portal, Editor Panel, and writing/editing their own articles. No access to categories, advertising, users, or the admin panel. They also cannot feature articles or change authorship. |
+| `admin` | All interfaces, including the Admin Panel and role assignment. |
+
+Actual data and permission enforcement happens in Supabase through authentication, RPC functions, and RLS policies; frontend redirects are only a user-experience layer.
 
 ---
 
@@ -148,7 +180,7 @@ latinos-en-pelota-1/
 ├── politica-de-privacidad.html        # Privacy policy & cookie terms page
 ├── recuperar-contrasena.html          # Password recovery request interface
 ├── supabase/
-│   └── migrations/                    # Database changes for editor roles and media
+│   └── migrations/                    # Local DB scripts (ignored by Git)
 └── README.md                          # Project documentation
 ```
 
@@ -193,6 +225,12 @@ const SUPABASE_URL = 'https://<your-project>.supabase.co';
 const SUPABASE_ANON_KEY = '<your-anon-key>';
 ```
 
+### Local Supabase Migrations
+
+The `supabase/migrations/` folder is kept in the local environment and is excluded from Git by the `supabase/` rule in `.gitignore`. The scripts are not part of the repository or the static deployment and **are not executed automatically** when the frontend is published.
+
+To apply a database change, run the corresponding file in the Supabase **SQL Editor** or use the CLI (`supabase db push`) from your local copy. Keep a backup of the scripts outside the repository if you need to preserve their history.
+
 ### Database Schema Requirements
 For a custom deployment, ensure your Supabase instance contains the following resources:
 - **Tables**:
@@ -213,14 +251,18 @@ For a custom deployment, ensure your Supabase instance contains the following re
 
 This project is developed for sports journalism and editorial operations under the **Latinos en Pelota** brand. All rights reserved © 2026.
 
-## Rol de editor y autoría
+## Editor Role and Authorship
 
-Aplica la migración `supabase/migrations/20261129000100_editores_y_autoria.sql` en Supabase antes de publicar el frontend. La migración usa la tabla `public.noticias`, el bucket `imagenes` y la función administrativa `public.listar_usuarios()` existentes.
+Apply the local migration `supabase/migrations/20261129000100_editores_y_autoria.sql` in Supabase before publishing the frontend. The migration uses the existing `public.noticias` table, `imagenes` bucket, and administrative `public.listar_usuarios()` function.
 
-En **Panel de Administración → Usuarios**, un administrador puede dar o quitar el rol de editor. La cuenta debe renovar su sesión para que el cambio aparezca en el panel. Un editor puede leer noticias públicas y gestionar sus propios borradores y publicaciones. La firma se toma del nombre de su perfil al crear la noticia. Las noticias anteriores a la migración conservan la firma «Redacción» mientras no se les asigne un autor.
+In **Admin Panel → Users**, an administrator can grant or revoke the editor role. The account must refresh its session for the change to appear in the panel. An editor can read public news and manage their own drafts and publications. The byline is taken from the profile name when the article is created. Articles created before the migration keep the “Redacción” (Newsroom) byline until an author is assigned.
 
-El **Panel de Edición** permite ver noticias públicas, editar noticias propias y moderar sus comentarios. Aplica después la migración `supabase/migrations/20261129000200_moderacion_editores.sql` para habilitar la moderación. Los comentarios nuevos se publican tras su aprobación. Rechazar un comentario lo oculta y permite aprobarlo más adelante.
+The **Editor Panel** allows users to view public news, edit their own articles, and moderate their comments. Then apply the local migration `supabase/migrations/20261129000200_moderacion_editores.sql` to enable moderation. New comments are published after approval. Rejecting a comment hides it and allows it to be approved later.
 
-## Fotos y videos en noticias
+## Photos and Videos in Articles
 
-Aplica `supabase/migrations/20261129000600_multimedia_noticias.sql` antes de publicar el frontend. La portada admite una foto o un video. Desde la redacción se pueden insertar varios archivos dentro del texto. Para videos por URL, usa un enlace directo a un archivo MP4, WebM u Ogg. Las subidas usan el bucket público `imagenes` y sus límites de tamaño.
+Apply the local migration `supabase/migrations/20261129000600_multimedia_noticias.sql` before publishing the frontend. The cover supports a photo or a video. Several files can be inserted into the article body from the editor. For videos by URL, use a direct link to an MP4, WebM, or Ogg file. Uploads use the public `imagenes` bucket and its size limits.
+
+## Featured Articles
+
+Apply the local migration `supabase/migrations/20261204000100_destacadas_auto_rotacion.sql` before publishing the frontend. The portal keeps a maximum of five published featured articles. When a new article is featured, the oldest one is automatically unfeatured and remains visible as a regular article on the home page. Rotation is enforced in the database, so it also works if the article is featured from the panel or directly through the API.
