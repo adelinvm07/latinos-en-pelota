@@ -864,7 +864,7 @@
 
   async function verificarAccesoAdmin() {
     if (!window.supabase) {
-      window.location.replace("latinos-en-pelota.html");
+      window.location.replace("/");
       return false;
     }
     try {
@@ -873,7 +873,7 @@
       var rol = session?.user?.app_metadata?.role;
 
       if (error || !["admin", "editor"].includes(rol)) {
-        window.location.replace("latinos-en-pelota.html");
+        window.location.replace("/");
         return false;
       }
 
@@ -912,7 +912,7 @@
       return true;
     } catch (e) {
       console.warn("No se pudo validar sesión:", e);
-      window.location.replace("latinos-en-pelota.html");
+      window.location.replace("/");
       return false;
     }
   }
