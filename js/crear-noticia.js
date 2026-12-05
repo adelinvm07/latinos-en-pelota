@@ -734,17 +734,6 @@
     }
 
     try {
-      var yaDestacada = noticiaOriginal && noticiaOriginal.es_destacada && noticiaOriginal.estado === "publicado";
-      if (esDestacada && estado === "publicado" && !yaDestacada) {
-        var consultaDestacadas = window.supabase.from("noticias").select("id")
-          .eq("es_destacada", true).eq("estado", "publicado");
-        if (noticiaId) consultaDestacadas = consultaDestacadas.neq("id", noticiaId);
-        var resultadoDestacadas = await consultaDestacadas.limit(5);
-        if (resultadoDestacadas.error) throw resultadoDestacadas.error;
-        if ((resultadoDestacadas.data || []).length >= 5) {
-          throw Object.assign(new Error("Límite de noticias destacadas"), { code: "LIMITE_DESTACADAS" });
-        }
-      }
       var tipoPortadaGuardada = tipoPortada;
       var portadaUrl = urlImagenIngresada;
       if (archivoImagenSeleccionado) {
@@ -828,8 +817,6 @@
         msg = "Se interrumpió la conexión al guardar. Vuelve a intentarlo.";
       } else if (err.code === "42501") {
         msg = "Tu cuenta no tiene permiso para guardar esta noticia.";
-      } else if (err.code === "LIMITE_DESTACADAS") {
-        msg = "Ya hay cinco noticias destacadas. Quita una para destacar esta noticia.";
       } else if (err.code === "23514" && !noticiaId) {
         msg = "Revisa que tu nombre público esté guardado en Mi perfil.";
       } else if (err.code === "23505") {

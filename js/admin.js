@@ -669,7 +669,7 @@
           '<td><span class="pill pill--accent">' + escapeHtml(item.categoria) + '</span></td>' +
           '<td><span class="pill ' + pillClass + '">' + escapeHtml(item.estado) + '</span></td>' +
           '<td>' + (item.esDestacada
-            ? '<span class="admin-destacada" title="' + (isPub ? 'Marcada como destacada' : 'Marcada como destacada; se mostrará al publicarse') + '"><span aria-hidden="true">★</span> Destacada</span>'
+            ? '<span class="admin-destacada" title="' + (isPub ? 'Destacada; se muestran las cinco más recientes' : 'Se mostrará al publicarse; se mantienen las cinco más recientes') + '"><span aria-hidden="true">★</span> Destacada</span>'
             : '<span class="meta-muted" aria-label="No destacada">—</span>') + '</td>' +
           '<td class="meta-muted">' + escapeHtml(item.autor) + '</td>' +
           '<td class="meta-muted">' + fechaCorta(item.fecha) + '</td>' +
