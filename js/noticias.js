@@ -28,6 +28,63 @@
     return d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
   }
 
+  function crearAvatarComentario(user, nombre) {
+    var avatar = document.createElement("span");
+    avatar.className = "comentario-avatar";
+    avatar.setAttribute("role", "img");
+    avatar.setAttribute("aria-label", "Foto de perfil de " + nombre);
+
+    var iniciales = document.createElement("span");
+    iniciales.textContent = nombre.trim().split(/\s+/).slice(0, 2).map(function (parte) {
+      return parte.charAt(0).toUpperCase();
+    }).join("") || "L";
+    avatar.appendChild(iniciales);
+
+    var imagen = document.createElement("img");
+    imagen.alt = "";
+    imagen.referrerPolicy = "no-referrer";
+    imagen.hidden = true;
+    imagen.addEventListener("load", function () {
+      imagen.hidden = false;
+      iniciales.hidden = true;
+    });
+    imagen.addEventListener("error", function () {
+      imagen.hidden = true;
+      iniciales.hidden = false;
+    });
+    avatar.appendChild(imagen);
+
+    var metadata = user.user_metadata || {};
+    var imagenPerfil = metadata.avatar_url || metadata.picture;
+    if (imagenPerfil) {
+      try {
+        var urlPerfil = new URL(imagenPerfil);
+        if (urlPerfil.protocol === "https:") {
+          imagen.src = urlPerfil.href;
+          return avatar;
+        }
+      } catch (e) {
+        console.warn("La URL de la foto de perfil no es válida:", e);
+      }
+    }
+
+    var correo = (user.email || "").trim().toLowerCase();
+    if (correo && window.crypto && window.crypto.subtle && window.TextEncoder) {
+      window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(correo))
+        .then(function (digest) {
+          var hash = Array.from(new Uint8Array(digest)).map(function (byte) {
+            return byte.toString(16).padStart(2, "0");
+          }).join("");
+          imagen.src = "https://www.gravatar.com/avatar/" + hash + "?d=404&s=96";
+        })
+        .catch(function (error) {
+          console.warn("No se pudo preparar la foto de perfil:", error);
+        });
+    }
+
+    return avatar;
+  }
+
   function mostrarMensaje(titulo, detalle) {
     document.title = titulo + " | Latinos en Pelota";
     contenedor.innerHTML =
@@ -242,6 +299,11 @@
     userLabel.className = "comentario-usuario-label";
     userLabel.innerHTML = 'Comentando como: <strong class="comentario-usuario-nombre">' + escapeHtml(userActual) + '</strong>';
 
+    var identidad = document.createElement("span");
+    identidad.className = "comentario-identidad";
+    identidad.appendChild(crearAvatarComentario(sesionUsuario.user, userActual));
+    identidad.appendChild(userLabel);
+
     var btnCambiar = document.createElement("button");
     btnCambiar.type = "button";
     btnCambiar.className = "btn-cambiar-nombre";
@@ -265,7 +327,10 @@
         if (error) throw error;
         sesionUsuario.user = data.user;
         var nombreEl = userLabel.querySelector(".comentario-usuario-nombre");
-        if (nombreEl) nombreEl.textContent = nombre;
+        if (nombreEl) {
+          nombreEl.textContent = nombre;
+          identidad.querySelector(".comentario-avatar").setAttribute("aria-label", "Foto de perfil de " + nombre);
+        }
       } catch (err) {
         console.error("Error al guardar el nombre:", err);
         alert("No pudimos guardar tu nombre. Inténtalo de nuevo.");
@@ -274,7 +339,7 @@
       }
     });
 
-    userInfo.appendChild(userLabel);
+    userInfo.appendChild(identidad);
     userInfo.appendChild(btnCambiar);
     userBar.appendChild(userInfo);
 

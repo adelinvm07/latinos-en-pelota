@@ -387,6 +387,14 @@ main.portal-main .portal-contenido > .grid > .sin-resultados {
   box-shadow: var(--le-shadow);
 }
 
+.noticia .contenido p,
+.noticia .contenido li {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
 /* Foto de portada */
 .noticia .portada {
   border-radius: var(--le-radius-img);
