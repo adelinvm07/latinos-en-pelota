@@ -1163,7 +1163,7 @@ button, input, select, textarea { font-family: inherit; }
   margin-bottom: 16px;
 }
 
-/* ---------- MI PERFIL Y SEGURIDAD ---------- */
+/* ---------- MI PERFIL Y CAMBIO DE CONTRASEÑA ---------- */
 .perfil-page {
   align-items: flex-start;
   overflow-y: auto;

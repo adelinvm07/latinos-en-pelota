@@ -14,7 +14,7 @@
   const guardarContrasena = document.getElementById("guardarContrasena");
   const estadoContrasena = document.getElementById("estadoContrasena");
   const avisoCuentaExterna = document.getElementById("avisoCuentaExterna");
-  const seguridadAyuda = document.getElementById("seguridadAyuda");
+  const cambioContrasenaAyuda = document.getElementById("cambio-contrasena-ayuda");
   const mostrarContrasenas = document.getElementById("mostrarContrasenas");
 
   const auth = window.supabase?.auth;
@@ -68,7 +68,7 @@
 
   function mostrarSoloAviso(mensaje) {
     if (formContrasena) formContrasena.hidden = true;
-    if (seguridadAyuda) seguridadAyuda.hidden = true;
+    if (cambioContrasenaAyuda) cambioContrasenaAyuda.hidden = true;
     if (avisoCuentaExterna) {
       avisoCuentaExterna.hidden = false;
       avisoCuentaExterna.textContent = mensaje;
@@ -79,7 +79,7 @@
 
   function mostrarFormularioContrasena() {
     if (formContrasena) formContrasena.hidden = false;
-    if (seguridadAyuda) seguridadAyuda.hidden = false;
+    if (cambioContrasenaAyuda) cambioContrasenaAyuda.hidden = false;
     if (avisoCuentaExterna) avisoCuentaExterna.hidden = true;
     camposContrasena(true);
     pintarEstado(estadoContrasena, "");
@@ -117,8 +117,8 @@
 
     if (codigo === "invalid_credentials") return "La contraseña actual no es correcta.";
     if (codigo === "same_password") return "La nueva contraseña debe ser diferente de la actual.";
-    if (codigo === "weak_password") return "La nueva contraseña no cumple los requisitos de seguridad.";
-    if (codigo === "reauthentication_needed") return "Por seguridad, vuelve a iniciar sesión y prueba de nuevo.";
+    if (codigo === "weak_password") return "La nueva contraseña no cumple los requisitos mínimos.";
+    if (codigo === "reauthentication_needed") return "Por protección, vuelve a iniciar sesión y prueba de nuevo.";
     if (codigo === "email_not_confirmed") return "Confirma tu correo antes de cambiar la contraseña.";
     if (codigo === "mfa_required" || codigo === "insufficient_aal") {
       return "Tu cuenta requiere verificación en dos pasos. Vuelve a iniciar sesión para cambiar la contraseña.";
@@ -304,7 +304,7 @@
       );
       nombre.disabled = true;
       guardarPerfil.disabled = true;
-      mostrarSoloAviso("No se pudo cargar la información de seguridad. Recarga la página para volver a intentarlo.");
+      mostrarSoloAviso("No se pudo cargar el formulario para cambiar la contraseña. Recarga la página para volver a intentarlo.");
     }
   }
 

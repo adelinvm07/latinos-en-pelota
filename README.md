@@ -173,7 +173,7 @@ latinos-en-pelota-1/
 ├── crear-noticia.html                 # Editor de noticias e interfaz de redacción
 ├── index.html                         # Punto de entrada que redirige al portal principal
 ├── latinos-en-pelota.html             # Portal público principal y feed de noticias
-├── mi-perfil.html                     # Configuración del perfil y seguridad
+├── mi-perfil.html                     # Configuración del perfil y cambio de contraseña
 ├── noticia.html                       # Página de lectura de una noticia individual
 ├── Panel-de-admin.html                # Panel de administración del CMS y autenticación
 ├── Panel-de-editor.html               # Panel de edición del CMS
@@ -265,7 +265,7 @@ El **Panel de Edición** permite ver noticias públicas, editar noticias propias
 
 ## Cambio de contraseña
 
-Los usuarios autenticados pueden cambiar su contraseña desde **Mi perfil y seguridad** (`mi-perfil.html#seguridad`). El formulario solicita la contraseña actual para verificar la identidad antes de actualizarla y, al finalizar, cierra las demás sesiones activas.
+Los usuarios autenticados pueden cambiar su contraseña desde **Mi perfil** (`mi-perfil.html#cambio-contrasena`). El formulario solicita la contraseña actual para verificar la identidad antes de actualizarla y, al finalizar, cierra las demás sesiones activas.
 
 Las cuentas creadas únicamente con Google no muestran el formulario porque la contraseña se gestiona desde Google. Si el proyecto habilita el cambio seguro de contraseña en Supabase, el flujo sigue funcionando porque vuelve a autenticar al usuario antes del cambio.
 
