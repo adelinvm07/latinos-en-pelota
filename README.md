@@ -50,7 +50,7 @@ El portal está compuesto por interfaces públicas y paneles protegidos por Supa
 | Entrada | `index.html` (`/`) | Público | Redirige al portal de noticias. |
 | Portal público | `latinos-en-pelota.html` | Público | Portada con noticia destacada, categorías, búsqueda, filtro por fecha y anuncios. |
 | Noticia | `noticia.html?slug=...` o `noticia.html?id=...` | Público | Lectura del artículo, contenido multimedia, comentarios, respuestas, me gusta y anuncios laterales. |
-| Mi perfil | `mi-perfil.html` | Usuarios autenticados | Cambiar el nombre público que aparece en las firmas y los comentarios. |
+| Mi perfil | `mi-perfil.html` | Usuarios autenticados | Cambiar el nombre público y la contraseña de la cuenta. |
 | Acceso y registro | `Panel-de-admin.html` sin sesión | Público | Iniciar sesión, crear una cuenta y recuperar el acceso. |
 | Panel de Administración | `Panel-de-admin.html` con el rol `admin` | Administrador | Resumen, noticias, categorías, comentarios, publicidad, usuarios y tráfico. |
 | Panel de Edición | `Panel-de-editor.html` con el rol `editor` | Editor | Mis noticias y moderación de los comentarios de sus propios artículos. |
@@ -165,7 +165,7 @@ latinos-en-pelota-1/
 │   ├── crear-noticia.js               # Lógica del editor de artículos, carga de imágenes y Quill
 │   ├── media-noticias.js              # Renderizado seguro de imágenes, videos y contenido enriquecido
 │   ├── noticias.js                    # Renderizador de la página de noticia, comentarios, me gusta y banners
-│   ├── perfil.js                      # Gestión del nombre público del perfil
+│   ├── perfil.js                      # Gestión del perfil y cambio de contraseña
 │   ├── privacidad.js                  # Lógica de la pestaña y navegación de privacidad
 │   ├── recuperar-contrasena.js        # Flujo de restablecimiento y recuperación de contraseña
 │   └── supabase-config.js             # Inicialización del cliente Supabase y fecha de cabecera
@@ -173,7 +173,7 @@ latinos-en-pelota-1/
 ├── crear-noticia.html                 # Editor de noticias e interfaz de redacción
 ├── index.html                         # Punto de entrada que redirige al portal principal
 ├── latinos-en-pelota.html             # Portal público principal y feed de noticias
-├── mi-perfil.html                     # Configuración del perfil público
+├── mi-perfil.html                     # Configuración del perfil y seguridad
 ├── noticia.html                       # Página de lectura de una noticia individual
 ├── Panel-de-admin.html                # Panel de administración del CMS y autenticación
 ├── Panel-de-editor.html               # Panel de edición del CMS
@@ -262,6 +262,14 @@ Aplica la migración local `supabase/migrations/20261129000100_editores_y_autori
 En **Panel de Administración → Usuarios**, un administrador puede dar o quitar el rol de editor. La cuenta debe renovar su sesión para que el cambio aparezca en el panel. Un editor puede leer noticias públicas y gestionar sus propios borradores y publicaciones. La firma se toma del nombre de su perfil al crear la noticia. Las noticias anteriores a la migración conservan la firma «Redacción» hasta que se les asigne un autor.
 
 El **Panel de Edición** permite ver noticias públicas, editar noticias propias y gestionar los comentarios de sus noticias. Aplica después la migración local `supabase/migrations/20261129000200_moderacion_editores.sql` para habilitar estas funciones, y luego `supabase/migrations/20261206000100_comentarios_publicacion_directa.sql` para que los comentarios se publiquen automáticamente. Esta última también publica los comentarios pendientes existentes; los rechazados permanecen ocultos. Administradores y editores todavía pueden rechazar comentarios publicados desde el panel.
+
+## Cambio de contraseña
+
+Los usuarios autenticados pueden cambiar su contraseña desde **Mi perfil y seguridad** (`mi-perfil.html#seguridad`). El formulario solicita la contraseña actual para verificar la identidad antes de actualizarla y, al finalizar, cierra las demás sesiones activas.
+
+Las cuentas creadas únicamente con Google no muestran el formulario porque la contraseña se gestiona desde Google. Si el proyecto habilita el cambio seguro de contraseña en Supabase, el flujo sigue funcionando porque vuelve a autenticar al usuario antes del cambio.
+
+No requiere migración de base de datos.
 
 ## Fotos y videos en noticias
 
