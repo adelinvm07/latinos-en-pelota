@@ -185,6 +185,10 @@
   object-fit: cover;
 }
 
+.comentario-avatar img[hidden] {
+  display: none;
+}
+
 .comentario-usuario-nombre {
   color: var(--navy, #0f1a2e);
   font-weight: 700;
