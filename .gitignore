@@ -28,3 +28,6 @@ build/
 .cache/
 *.tmp
 *.temp
+
+# Diagrama local del esquema de la base de datos
+assets/Tablas de base de datos.png

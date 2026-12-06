@@ -1,76 +1,14 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/png" href="assets/Logo latinos .png">
-<link rel="stylesheet" href="css/style.css">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">		
-<link rel="stylesheet" href="css/tema-estetico.css">
-
-<title>Latinos en Pelota</title>
-<link rel="stylesheet" href="css/extras.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Latinos en Pelota</title>
+  <script>
+    window.location.replace("/" + window.location.search + window.location.hash);
+  </script>
 </head>
 <body>
-
-<header class="site site-con-fecha">
-  <div class="brand">
-    <span class="marca-completa marca-portal"><img src="assets/logo-simbolo.png" alt="Latinos en Pelota" width="3118" height="1080"></span>
-  </div>
-  <div class="header-right">
-   <div class="date" id="fecha-hoy">Cargando fecha...</div>
-   <a href="Panel-de-admin.html" id="btnPanelAdmin" style="font-size:13px;color:var(--yellow);padding:6px 12px;border:1px solid rgba(242,193,78,0.4);border-radius:4px;font-weight:600;">Iniciar sesión</a>
-  </div>
-</header>
-
-<nav class="tabs" id="contenedor-tabs">
-  <a href="#" class="active">Todas</a>
-
-  <div class="nav-controls">
-    <select id="filtro-fecha" class="date-select" aria-label="Filtrar por fecha">
-      <option value="todas">Todas las fechas</option>
-      <option value="reciente">Reciente (últimos 7 días)</option>
-      <option value="este_mes">Este mes</option>
-      <option value="mes_pasado">Mes pasado</option>
-      <option value="hace_2_meses">Hace 2 meses</option>
-      <option value="mas_2_meses">Hace mucho tiempo</option>
-    </select>
-
-    <form class="search-box" role="search" onsubmit="return false;">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-      </svg>
-      <input type="search" placeholder="Buscar noticias..." aria-label="Buscar noticias">
-    </form>
-  </div>
-</nav>
-
-<main class="portal-main">
-  <section class="destacadas" id="destacadas" aria-label="Noticias destacadas">
-    <div class="destacadas-mosaico" id="destacadas-mosaico" aria-busy="true">
-      <p role="status">Cargando noticias destacadas...</p>
-    </div>
-  </section>
-
-  <div class="portal-inferior">
-    <div class="portal-contenido">
-      <div class="grid"></div>
-    </div>
-    <aside class="sidebar" id="sidebar-anuncios" aria-label="Publicidad"></aside>
-  </div>
-</main>
-
-
-<footer>
-  © 2026 Portal deportivo · Todos los derechos reservados<br>
-  <a href="Panel-de-admin.html" id="enlaceCuenta">Iniciar sesión</a><span id="salidaCuenta" hidden> · <a href="mi-perfil.html">Mi perfil</a> · <a href="latinos-en-pelota.html" id="cerrarSesion">Cerrar sesión</a></span> · <a href="politica-de-privacidad.html">Política de privacidad</a> · <a href="politica-de-privacidad.html#cookies">Cookies</a>
-</footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-config.js"></script>
-<script src="js/consentimiento.js"></script>
-<script src="js/media-noticias.js"></script>
-<script src="js/buscador.js"></script>
+  <a href="/">Ir a Latinos en Pelota</a>
 </body>
 </html>

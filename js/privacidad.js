@@ -6,7 +6,7 @@
     if (!btnVolver) return;
 
     btnVolver.textContent = "Volver al inicio";
-    btnVolver.href = "latinos-en-pelota.html";
+    btnVolver.href = "/";
     var desdePanel = new URLSearchParams(window.location.search).get("origen") === "panel";
     if (!desdePanel || !window.supabase || !window.supabase.auth) return;
 
@@ -23,7 +23,7 @@
         btnVolver.href = "Panel-de-admin.html";
       } else {
         btnVolver.textContent = "Volver al inicio";
-        btnVolver.href = "latinos-en-pelota.html";
+        btnVolver.href = "/";
       }
     }
 

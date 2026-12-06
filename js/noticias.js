@@ -91,7 +91,7 @@
       '<div class="estado">' +
         "<h1>" + titulo + "</h1>" +
         "<p>" + detalle + "</p>" +
-        '<a class="volver" href="latinos-en-pelota.html">Volver a las noticias</a>' +
+        '<a class="volver" href="/">Volver a las noticias</a>' +
       "</div>";
   }
 

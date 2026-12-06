@@ -143,7 +143,7 @@
       }
       if (rol !== (esEditor ? "editor" : "admin")) {
         if (btnAdminPublico) btnAdminPublico.style.display = "none";
-        window.location.replace("latinos-en-pelota.html");
+        window.location.replace("/");
         return false;
       }
 
@@ -235,7 +235,7 @@
               ...credenciales,
               options: {
                 data: { nombre: nombre },
-                emailRedirectTo: new URL("latinos-en-pelota.html", window.location.href).href
+                emailRedirectTo: new URL("/", window.location.href).href
               }
             })
             : await auth.signInWithPassword(credenciales);
@@ -253,7 +253,7 @@
           } else if (data.session.user.app_metadata?.role === "admin") {
             window.location.reload();
           } else {
-            window.location.replace("latinos-en-pelota.html");
+            window.location.replace("/");
           }
         } catch (err) {
           console.error("Error de autenticación:", err);
@@ -1116,7 +1116,7 @@
           console.error("Error al cerrar la sesión:", err);
           alert("Tu rol cambió. Cierra sesión y vuelve a entrar para actualizar tus permisos.");
         }
-        window.location.replace("latinos-en-pelota.html");
+        window.location.replace("/");
         return;
       }
 
