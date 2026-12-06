@@ -387,6 +387,14 @@ main.portal-main .portal-contenido > .grid > .sin-resultados {
   box-shadow: var(--le-shadow);
 }
 
+.noticia .contenido p,
+.noticia .contenido li {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
 /* Foto de portada */
 .noticia .portada {
   border-radius: var(--le-radius-img);
@@ -456,13 +464,11 @@ main.portal-main .portal-contenido > .grid > .sin-resultados {
 /* ---------- Pie de página ---------- */
 footer {
   position: relative;
-  margin-top: 24px;
-  padding: 36px 20px 32px;
-  background:
-    radial-gradient(600px 160px at 50% 0, rgba(243, 209, 30, .07), transparent 70%),
-    linear-gradient(135deg, var(--le-navy) 0%, var(--le-navy-2) 100%);
+  margin-top: 20px;
+  padding: 20px;
+  background: #0F1E34;
   color: #8fa0bb;
-  line-height: 1.9;
+  line-height: 1.7;
 }
 
 footer a {
@@ -476,6 +482,44 @@ footer a:hover,
 footer a:focus-visible {
   color: var(--le-gold);
   background-size: 100% 2px;
+}
+
+footer .redes-sociales {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 -20px 10px;
+  padding: 6px 20px;
+  background-color: #0F1E34;
+}
+
+footer .redes-sociales a {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(219, 229, 245, .3);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .06);
+  color: #dbe5f5;
+  text-decoration: none;
+  transition: color .2s ease, background-color .2s ease, border-color .2s ease, transform .2s ease;
+}
+
+footer .redes-sociales svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+footer .redes-sociales a:hover,
+footer .redes-sociales a:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--le-gold);
+  background: var(--le-gold);
+  color: var(--le-navy);
 }
 
 /* ---------- Detalles ---------- */

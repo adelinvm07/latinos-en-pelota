@@ -9,9 +9,9 @@
     noticiasEstado: "todos",
     noticiasPage: 1,
     noticiasTotal: 0,
-    comentariosTab: "pendiente",
+    comentariosTab: "aprobado",
     comentariosQuery: "",
-    comentariosPendientesTotal: null,
+    comentariosTotal: null,
     editingCatId: null,
     deletingCatId: null,
     editingAnuncioId: null,
@@ -177,9 +177,36 @@
     var passInput = document.getElementById("loginPassword");
     var errorEl = document.getElementById("loginErrorMsg");
     var btnSubmit = document.getElementById("btnLoginSubmit");
+    var btnGoogle = document.getElementById("btnGoogleLogin");
 
     var btnRegistro = document.getElementById("btnRegistro");
     var aviso = document.getElementById("registroAviso");
+
+    if (btnGoogle) {
+      btnGoogle.addEventListener("click", async function () {
+        errorEl.style.display = "none";
+        aviso.hidden = true;
+        btnGoogle.disabled = true;
+        btnGoogle.textContent = "Conectando con Google...";
+
+        try {
+          var { error } = await window.supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+              redirectTo: new URL("Panel-de-admin.html", window.location.href).href,
+              queryParams: { prompt: "select_account" }
+            }
+          });
+          if (error) throw error;
+        } catch (err) {
+          console.error("Error al iniciar sesión con Google:", err);
+          errorEl.textContent = "No se pudo iniciar con Google. Verifica que Google esté habilitado en Supabase y que la URL de retorno esté permitida.";
+          errorEl.style.display = "block";
+          btnGoogle.disabled = false;
+          btnGoogle.textContent = "Continuar con Google";
+        }
+      });
+    }
 
     if (form) {
       var registrar = false;
@@ -496,7 +523,7 @@
     var statComentarios = document.getElementById("statComentarios");
 
     if (statNoticias) statNoticias.textContent = fmt(state.noticiasTotal);
-    if (statComentarios) statComentarios.textContent = contadorComentariosPendientes();
+    if (statComentarios) statComentarios.textContent = contadorComentarios();
   }
 
   var MAX_COBERTURA = 5; // se muestran las 4 categorías con más noticias y el resto como "Otras"
@@ -769,13 +796,13 @@
         };
       });
       comentarios.sort(function (a, b) { return new Date(b.fecha || 0) - new Date(a.fecha || 0); });
-      state.comentariosPendientesTotal = comentarios.filter(function (c) { return c.estado === "pendiente"; }).length;
+      state.comentariosTotal = comentarios.length;
       updateNavBadges();
       renderResumenStats();
       renderComentarios();
     } catch (err) {
       if (version !== versionCargaComentarios) return;
-      state.comentariosPendientesTotal = null;
+      state.comentariosTotal = null;
       updateNavBadges();
       renderResumenStats();
       console.warn("Error al cargar comentarios en panel:", err);
@@ -788,20 +815,6 @@
       } else {
         showToast("Error", "No se pudieron cargar los comentarios.", "error");
       }
-    }
-  }
-
-  async function aprobarComentario(id) {
-    try {
-      var { error } = esEditor
-        ? await window.supabase.rpc("moderar_comentario_editor", { p_id: id, p_aprobar: true })
-        : await window.supabase.from("comentarios").update({ estado: "aprobado", rechazado: false }).eq("id", id).select("id").single();
-      if (error) throw error;
-      showToast("Aprobado", "El comentario ya es visible en el portal.", "success");
-      await cargarComentariosDesdeSupabase();
-    } catch (err) {
-      console.error("Error al aprobar el comentario:", err);
-      showToast("Error", "No se pudo aprobar el comentario.", "error");
     }
   }
 
@@ -842,7 +855,7 @@
     var list = document.getElementById("comentariosList");
     if (!list) return;
     var query = state.comentariosQuery.trim().toLowerCase();
-    var etiquetas = { pendiente: "Pendientes", aprobado: "Aprobados", rechazado: "Rechazados" };
+    var etiquetas = { aprobado: "Publicados", rechazado: "Rechazados" };
     document.querySelectorAll(".tab-btn").forEach(function (btn) {
       var tab = btn.dataset.tab;
       btn.classList.toggle("active", tab === state.comentariosTab);
@@ -865,22 +878,19 @@
       return;
     }
     list.innerHTML = filtrados.map(function (item) {
-      var acciones = item.estado !== "aprobado"
-        ? '<button class="btn btn-primary btn-sm" onclick="aprobarComentarioAdmin(' + item.id + ')">Aprobar</button>' : "";
+      var acciones = "";
       if (item.estado !== "rechazado") {
         acciones += '<button class="btn btn-danger btn-sm" onclick="rechazarComentario(' + item.id + ')">Rechazar</button>';
       }
-      if (!esEditor && item.estado !== "pendiente") {
+      if (!esEditor) {
         acciones += '<button class="btn btn-danger btn-sm" onclick="eliminarComentarioAdmin(' + item.id + ')">Eliminar</button>';
       }
       return '<div class="panel" style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong>' + escapeHtml(item.autor) + '</strong><span class="meta-muted" style="font-size:12px;">' + fechaCorta(item.fecha) + '</span></div><p style="font-size:14px;color:var(--text);margin-bottom:8px;overflow-wrap:anywhere;">' + escapeHtml(item.texto).replace(/\n/g, "<br>") + '</p><div style="font-size:12px;color:var(--text-muted);">En: <i>' + escapeHtml(item.articulo) + '</i></div><div style="display:flex;gap:8px;margin-top:12px;">' + acciones + '</div></div>';
     }).join("");
   }
 
-  window.aprobarComentarioAdmin = aprobarComentario;
-
-  function contadorComentariosPendientes() {
-    return state.comentariosPendientesTotal === null ? "—" : fmt(state.comentariosPendientesTotal);
+  function contadorComentarios() {
+    return state.comentariosTotal === null ? "—" : fmt(state.comentariosTotal);
   }
 
   function updateNavBadges() {
@@ -891,7 +901,7 @@
 
     if (bNoti) bNoti.textContent = fmt(state.noticiasTotal);
     if (bCat) bCat.textContent = fmt(categorias.length);
-    if (bCom) bCom.textContent = contadorComentariosPendientes();
+    if (bCom) bCom.textContent = contadorComentarios();
     if (bAnun) bAnun.textContent = fmt(anuncios.length);
   }
 
@@ -899,8 +909,9 @@
     resumen: { title: "Resumen del sitio", subtitle: "Panel de control general", search: "Buscar noticias...", action: "Nueva noticia" },
     noticias: { title: "Gestión de Noticias", subtitle: "Publicaciones", search: "Buscar noticia por título...", action: "Nueva noticia" },
     categorias: { title: "Gestión de Categorías", subtitle: "Organiza las secciones deportivas", search: "Buscar categoría...", action: "Nueva categoría" },
-    comentarios: { title: "Comentarios", subtitle: "Moderación de comentarios", search: "Buscar comentario...", action: null },
+    comentarios: { title: "Comentarios", subtitle: "Comentarios publicados automáticamente", search: "Buscar comentario...", action: null },
     anuncios: { title: "Gestión de Publicidad", subtitle: "Banners y espacios patrocinados", search: "Buscar anuncio...", action: "Nuevo anuncio" },
+    "sobre-nosotros": { title: "Sobre nosotros", subtitle: "Edita el apartado institucional de la web", search: "Buscar...", action: null },
     usuarios: { title: "Usuarios", subtitle: "Administra los permisos de las cuentas", search: "Buscar por correo...", action: null },
     trafico: { title: "Tráfico del sitio", subtitle: "Estadísticas y analítica", search: "Buscar...", action: null }
   };
@@ -970,6 +981,7 @@
       cargarComentariosDesdeSupabase();
     }
     if (name === "anuncios") renderAnuncios();
+    if (name === "sobre-nosotros" && !esEditor) cargarSobreNosotrosDesdeSupabase();
     if (name === "usuarios") cargarUsuarios();
 
     var sidebar = document.getElementById("sidebar");
@@ -1120,7 +1132,7 @@
         return;
       }
 
-      showToast("Rol actualizado", "La cuenta debe cerrar sesión y volver a entrar para actualizar sus permisos.", "success");
+      showToast("Rol actualizado", "La cuenta debe recargar el sitio para actualizar sus permisos.", "success");
     } catch (err) {
       console.error("Error al cambiar el rol:", err);
       showToast("Error", err.code === "42501" ? "No tienes permiso para cambiar el rol de esta cuenta." : "No se pudo cambiar el rol. Inténtalo de nuevo.", "error");
@@ -1314,6 +1326,143 @@
     }
   };
 
+  function actualizarInfoSobreNosotros(iso) {
+    var infoEl = document.getElementById("sobreActualizadoInfo");
+    if (!infoEl) return;
+    if (!iso) {
+      infoEl.textContent = "";
+      return;
+    }
+    var fecha = new Date(iso);
+    infoEl.textContent = isNaN(fecha.getTime())
+      ? ""
+      : "Última actualización: " + fecha.toLocaleDateString("es-DO", { day: "numeric", month: "long", year: "numeric" });
+  }
+
+  async function cargarSobreNosotrosDesdeSupabase() {
+    if (esEditor || !window.supabase) return;
+
+    var tituloInput = document.getElementById("sobreTituloInput");
+    var subtituloInput = document.getElementById("sobreSubtituloInput");
+    var contenidoInput = document.getElementById("sobreContenidoInput");
+    var misionInput = document.getElementById("sobreMisionInput");
+    var visionInput = document.getElementById("sobreVisionInput");
+    var errorEl = document.getElementById("sobreErrorMsg");
+    if (!tituloInput || !contenidoInput) return;
+
+    if (errorEl) errorEl.style.display = "none";
+
+    try {
+      var { data, error } = await window.supabase
+        .from("sobre_nosotros")
+        .select("titulo, subtitulo, contenido, mision, vision, actualizado_en")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (data) {
+        tituloInput.value = data.titulo || "Sobre nosotros";
+        if (subtituloInput) subtituloInput.value = data.subtitulo || "";
+        contenidoInput.value = data.contenido || "";
+        if (misionInput) misionInput.value = data.mision || "";
+        if (visionInput) visionInput.value = data.vision || "";
+        actualizarInfoSobreNosotros(data.actualizado_en);
+      } else {
+        tituloInput.value = "Sobre nosotros";
+        if (subtituloInput) subtituloInput.value = "";
+        contenidoInput.value = "";
+        if (misionInput) misionInput.value = "";
+        if (visionInput) visionInput.value = "";
+        actualizarInfoSobreNosotros(null);
+      }
+    } catch (err) {
+      console.error("Error al cargar Sobre nosotros:", err);
+      if (errorEl) {
+        var faltaTabla = err.code === "PGRST205" || err.code === "42P01";
+        errorEl.textContent = faltaTabla
+          ? "La tabla sobre_nosotros aún no existe en Supabase. Aplica la migración SQL correspondiente."
+          : "No se pudo cargar el contenido de Sobre nosotros.";
+        errorEl.style.display = "block";
+      }
+    }
+  }
+
+  async function guardarSobreNosotros() {
+    if (esEditor || !window.supabase) return;
+
+    var tituloInput = document.getElementById("sobreTituloInput");
+    var subtituloInput = document.getElementById("sobreSubtituloInput");
+    var contenidoInput = document.getElementById("sobreContenidoInput");
+    var misionInput = document.getElementById("sobreMisionInput");
+    var visionInput = document.getElementById("sobreVisionInput");
+    var errorEl = document.getElementById("sobreErrorMsg");
+    var btn = document.getElementById("btnGuardarSobreNosotros");
+
+    if (!tituloInput || !contenidoInput || !btn) return;
+
+    var titulo = tituloInput.value.trim();
+    var subtitulo = subtituloInput ? subtituloInput.value.trim() : "";
+    var contenido = contenidoInput.value.trim();
+    var mision = misionInput ? misionInput.value.trim() : "";
+    var vision = visionInput ? visionInput.value.trim() : "";
+
+    if (errorEl) errorEl.style.display = "none";
+
+    if (!titulo || !contenido) {
+      if (errorEl) {
+        errorEl.textContent = "El título y la descripción principal son obligatorios.";
+        errorEl.style.display = "block";
+      }
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Guardando...";
+
+    try {
+      var { data: sesionActual, error: errorSesion } = await window.supabase.auth.refreshSession();
+      if (errorSesion) throw errorSesion;
+      if (sesionActual?.session?.user?.app_metadata?.role !== "admin") {
+        throw { code: "42501" };
+      }
+
+      var { data, error } = await window.supabase
+        .from("sobre_nosotros")
+        .upsert({
+          id: 1,
+          titulo: titulo,
+          subtitulo: subtitulo,
+          contenido: contenido,
+          mision: mision,
+          vision: vision
+        }, { onConflict: "id" })
+        .select("actualizado_en")
+        .single();
+
+      if (error) throw error;
+
+      actualizarInfoSobreNosotros(data ? data.actualizado_en : new Date().toISOString());
+      showToast("Éxito", "Apartado Sobre nosotros actualizado correctamente.", "success");
+    } catch (err) {
+      console.error("Error al guardar Sobre nosotros:", err);
+      var msg = "No se pudo guardar el apartado Sobre nosotros.";
+      if (err.code === "42501") {
+        msg = "Solo los administradores pueden modificar el apartado Sobre nosotros.";
+      } else if (err.code === "PGRST205" || err.code === "42P01") {
+        msg = "La tabla sobre_nosotros aún no existe en Supabase. Aplica la migración SQL correspondiente.";
+      }
+      if (errorEl) {
+        errorEl.textContent = msg;
+        errorEl.style.display = "block";
+      }
+      showToast("Error", msg, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Guardar cambios";
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", async function () {
     configurarLogin();
     window.addEventListener("preferencias-cookies", renderAnuncios);
@@ -1431,6 +1580,14 @@
       formAnun.addEventListener("submit", function (e) {
         e.preventDefault();
         guardarAnuncio();
+      });
+    }
+
+    var formSobre = document.getElementById("formSobreNosotros");
+    if (formSobre && !esEditor) {
+      formSobre.addEventListener("submit", function (e) {
+        e.preventDefault();
+        guardarSobreNosotros();
       });
     }
 

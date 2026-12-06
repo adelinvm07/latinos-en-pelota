@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="assets/Logo latinos .png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/tema-estetico.css">
+<link rel="stylesheet" href="css/extras.css">
+<title>Sobre nosotros | Latinos en Pelota</title>
+<style>
+  .sobre-subtitulo {
+    margin-top: 0.4rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .sobre-bloques {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25rem;
+    margin-top: 1.75rem;
+  }
+  .sobre-tarjeta {
+    background: #f8fafc;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 1.15rem 1.25rem;
+  }
+  .sobre-tarjeta h2 {
+    margin-top: 0;
+  }
+  .sobre-meta {
+    margin-top: 2rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body class="priv-page">
+
+<header class="site priv-header">
+  <a class="brand" href="/">
+    <img class="priv-logo" src="assets/Logo latinos .png" alt="">
+    <div class="brand-name">
+      <p class="priv-marca">Latinos en Pelota</p>
+      <p>El deporte latino, a otro nivel</p>
+    </div>
+  </a>
+  <a class="priv-inicio" href="/">Volver al inicio</a>
+</header>
+
+<main class="priv-contenido" id="sobreNosotrosContenido">
+  <h1 id="sobreTitulo">Sobre nosotros</h1>
+  <p class="sobre-subtitulo" id="sobreSubtitulo" hidden></p>
+  <div id="sobreCuerpo">
+    <p role="status">Cargando información...</p>
+  </div>
+  <div class="sobre-bloques" id="sobreBloques" hidden>
+    <section class="sobre-tarjeta" id="sobreMisionWrap" aria-labelledby="sobre-mision-titulo" hidden>
+      <h2 id="sobre-mision-titulo">Misión</h2>
+      <div id="sobreMision"></div>
+    </section>
+    <section class="sobre-tarjeta" id="sobreVisionWrap" aria-labelledby="sobre-vision-titulo" hidden>
+      <h2 id="sobre-vision-titulo">Visión</h2>
+      <div id="sobreVision"></div>
+    </section>
+  </div>
+  <p class="sobre-meta" id="sobreActualizado" hidden></p>
+</main>
+
+<footer>
+  © 2026 Portal deportivo · Todos los derechos reservados<br>
+  <a href="sobre-nosotros.html">Sobre nosotros</a> · <a href="politica-de-privacidad.html">Política de privacidad</a> · <a href="politica-de-privacidad.html#cookies">Cookies</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/consentimiento.js"></script>
+<script src="js/sobre-nosotros.js"></script>
+</body>
+</html>
