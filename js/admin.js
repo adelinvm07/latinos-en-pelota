@@ -901,6 +901,7 @@
     categorias: { title: "Gestión de Categorías", subtitle: "Organiza las secciones deportivas", search: "Buscar categoría...", action: "Nueva categoría" },
     comentarios: { title: "Comentarios", subtitle: "Moderación de comentarios", search: "Buscar comentario...", action: null },
     anuncios: { title: "Gestión de Publicidad", subtitle: "Banners y espacios patrocinados", search: "Buscar anuncio...", action: "Nuevo anuncio" },
+    "sobre-nosotros": { title: "Sobre nosotros", subtitle: "Edita el apartado institucional de la web", search: "Buscar...", action: null },
     usuarios: { title: "Usuarios", subtitle: "Administra los permisos de las cuentas", search: "Buscar por correo...", action: null },
     trafico: { title: "Tráfico del sitio", subtitle: "Estadísticas y analítica", search: "Buscar...", action: null }
   };
@@ -970,6 +971,7 @@
       cargarComentariosDesdeSupabase();
     }
     if (name === "anuncios") renderAnuncios();
+    if (name === "sobre-nosotros" && !esEditor) cargarSobreNosotrosDesdeSupabase();
     if (name === "usuarios") cargarUsuarios();
 
     var sidebar = document.getElementById("sidebar");
@@ -1314,6 +1316,143 @@
     }
   };
 
+  function actualizarInfoSobreNosotros(iso) {
+    var infoEl = document.getElementById("sobreActualizadoInfo");
+    if (!infoEl) return;
+    if (!iso) {
+      infoEl.textContent = "";
+      return;
+    }
+    var fecha = new Date(iso);
+    infoEl.textContent = isNaN(fecha.getTime())
+      ? ""
+      : "Última actualización: " + fecha.toLocaleDateString("es-DO", { day: "numeric", month: "long", year: "numeric" });
+  }
+
+  async function cargarSobreNosotrosDesdeSupabase() {
+    if (esEditor || !window.supabase) return;
+
+    var tituloInput = document.getElementById("sobreTituloInput");
+    var subtituloInput = document.getElementById("sobreSubtituloInput");
+    var contenidoInput = document.getElementById("sobreContenidoInput");
+    var misionInput = document.getElementById("sobreMisionInput");
+    var visionInput = document.getElementById("sobreVisionInput");
+    var errorEl = document.getElementById("sobreErrorMsg");
+    if (!tituloInput || !contenidoInput) return;
+
+    if (errorEl) errorEl.style.display = "none";
+
+    try {
+      var { data, error } = await window.supabase
+        .from("sobre_nosotros")
+        .select("titulo, subtitulo, contenido, mision, vision, actualizado_en")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (data) {
+        tituloInput.value = data.titulo || "Sobre nosotros";
+        if (subtituloInput) subtituloInput.value = data.subtitulo || "";
+        contenidoInput.value = data.contenido || "";
+        if (misionInput) misionInput.value = data.mision || "";
+        if (visionInput) visionInput.value = data.vision || "";
+        actualizarInfoSobreNosotros(data.actualizado_en);
+      } else {
+        tituloInput.value = "Sobre nosotros";
+        if (subtituloInput) subtituloInput.value = "";
+        contenidoInput.value = "";
+        if (misionInput) misionInput.value = "";
+        if (visionInput) visionInput.value = "";
+        actualizarInfoSobreNosotros(null);
+      }
+    } catch (err) {
+      console.error("Error al cargar Sobre nosotros:", err);
+      if (errorEl) {
+        var faltaTabla = err.code === "PGRST205" || err.code === "42P01";
+        errorEl.textContent = faltaTabla
+          ? "La tabla sobre_nosotros aún no existe en Supabase. Aplica la migración SQL correspondiente."
+          : "No se pudo cargar el contenido de Sobre nosotros.";
+        errorEl.style.display = "block";
+      }
+    }
+  }
+
+  async function guardarSobreNosotros() {
+    if (esEditor || !window.supabase) return;
+
+    var tituloInput = document.getElementById("sobreTituloInput");
+    var subtituloInput = document.getElementById("sobreSubtituloInput");
+    var contenidoInput = document.getElementById("sobreContenidoInput");
+    var misionInput = document.getElementById("sobreMisionInput");
+    var visionInput = document.getElementById("sobreVisionInput");
+    var errorEl = document.getElementById("sobreErrorMsg");
+    var btn = document.getElementById("btnGuardarSobreNosotros");
+
+    if (!tituloInput || !contenidoInput || !btn) return;
+
+    var titulo = tituloInput.value.trim();
+    var subtitulo = subtituloInput ? subtituloInput.value.trim() : "";
+    var contenido = contenidoInput.value.trim();
+    var mision = misionInput ? misionInput.value.trim() : "";
+    var vision = visionInput ? visionInput.value.trim() : "";
+
+    if (errorEl) errorEl.style.display = "none";
+
+    if (!titulo || !contenido) {
+      if (errorEl) {
+        errorEl.textContent = "El título y la descripción principal son obligatorios.";
+        errorEl.style.display = "block";
+      }
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Guardando...";
+
+    try {
+      var { data: sesionActual, error: errorSesion } = await window.supabase.auth.refreshSession();
+      if (errorSesion) throw errorSesion;
+      if (sesionActual?.session?.user?.app_metadata?.role !== "admin") {
+        throw { code: "42501" };
+      }
+
+      var { data, error } = await window.supabase
+        .from("sobre_nosotros")
+        .upsert({
+          id: 1,
+          titulo: titulo,
+          subtitulo: subtitulo,
+          contenido: contenido,
+          mision: mision,
+          vision: vision
+        }, { onConflict: "id" })
+        .select("actualizado_en")
+        .single();
+
+      if (error) throw error;
+
+      actualizarInfoSobreNosotros(data ? data.actualizado_en : new Date().toISOString());
+      showToast("Éxito", "Apartado Sobre nosotros actualizado correctamente.", "success");
+    } catch (err) {
+      console.error("Error al guardar Sobre nosotros:", err);
+      var msg = "No se pudo guardar el apartado Sobre nosotros.";
+      if (err.code === "42501") {
+        msg = "Solo los administradores pueden modificar el apartado Sobre nosotros.";
+      } else if (err.code === "PGRST205" || err.code === "42P01") {
+        msg = "La tabla sobre_nosotros aún no existe en Supabase. Aplica la migración SQL correspondiente.";
+      }
+      if (errorEl) {
+        errorEl.textContent = msg;
+        errorEl.style.display = "block";
+      }
+      showToast("Error", msg, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Guardar cambios";
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", async function () {
     configurarLogin();
     window.addEventListener("preferencias-cookies", renderAnuncios);
@@ -1431,6 +1570,14 @@
       formAnun.addEventListener("submit", function (e) {
         e.preventDefault();
         guardarAnuncio();
+      });
+    }
+
+    var formSobre = document.getElementById("formSobreNosotros");
+    if (formSobre && !esEditor) {
+      formSobre.addEventListener("submit", function (e) {
+        e.preventDefault();
+        guardarSobreNosotros();
       });
     }
 

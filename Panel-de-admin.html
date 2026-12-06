@@ -92,6 +92,9 @@
       <span>Publicidad</span>
       <span class="nav-badge" id="badgeAnuncios">0</span>
     </button>
+    <button class="nav-item" data-section="sobre-nosotros">
+      <span>Sobre nosotros</span>
+    </button>
 
     <div class="nav-group-label">Portal Público</div>
     <a href="/" target="_blank" class="nav-item" style="color:var(--blue);">
@@ -313,6 +316,53 @@
           <div class="table-footer">
             <span id="usuariosAviso" role="status"></span>
           </div>
+        </div>
+      </section>
+
+      <section class="section" data-view="sobre-nosotros">
+        <div class="panel">
+          <div class="panel-header" style="flex-wrap:wrap;gap:12px;">
+            <div>
+              <h3 class="panel-title">Contenido de Sobre nosotros</h3>
+              <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Solo los administradores pueden modificar este apartado visible en la web.</p>
+            </div>
+            <a href="sobre-nosotros.html?origen=panel" class="btn btn-ghost btn-sm">Ver en la web ↗</a>
+          </div>
+
+          <form id="formSobreNosotros">
+            <div class="form-group">
+              <label class="form-label" for="sobreTituloInput">Título</label>
+              <input type="text" id="sobreTituloInput" class="input-control" maxlength="120" required autocomplete="off" placeholder="Sobre nosotros">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="sobreSubtituloInput">Subtítulo o lema <span class="form-hint">(opcional)</span></label>
+              <input type="text" id="sobreSubtituloInput" class="input-control" maxlength="200" autocomplete="off" placeholder="El deporte latino, a otro nivel">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="sobreContenidoInput">Descripción principal</label>
+              <textarea id="sobreContenidoInput" class="input-control" rows="7" required style="resize:vertical;line-height:1.5;" placeholder="Describe quiénes son, su historia y cobertura deportiva..."></textarea>
+              <span class="form-hint">Separa los párrafos con una línea en blanco.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="sobreMisionInput">Misión <span class="form-hint">(opcional)</span></label>
+              <textarea id="sobreMisionInput" class="input-control" rows="3" style="resize:vertical;line-height:1.5;" placeholder="Misión del portal..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="sobreVisionInput">Visión <span class="form-hint">(opcional)</span></label>
+              <textarea id="sobreVisionInput" class="input-control" rows="3" style="resize:vertical;line-height:1.5;" placeholder="Visión del portal..."></textarea>
+            </div>
+
+            <p id="sobreErrorMsg" role="alert" style="color:var(--danger);font-size:13px;display:none;background:var(--danger-soft);padding:8px 12px;border-radius:6px;margin-bottom:14px;"></p>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <span id="sobreActualizadoInfo" class="form-hint"></span>
+              <button type="submit" class="btn btn-primary" id="btnGuardarSobreNosotros">Guardar cambios</button>
+            </div>
+          </form>
         </div>
       </section>
 
