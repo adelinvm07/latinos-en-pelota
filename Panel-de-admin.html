@@ -43,6 +43,9 @@
       <button type="submit" class="btn btn-primary" id="btnLoginSubmit" style="width:100%;padding:12px;font-size:14.5px;">
         Iniciar Sesión
       </button>
+      <button type="button" class="btn btn-ghost" id="btnGoogleLogin" style="width:100%;margin-top:12px;padding:12px;font-size:14.5px;">
+        Continuar con Google
+      </button>
       <button type="button" class="btn btn-ghost" id="btnRegistro" style="margin-top:24px;">
         Crear cuenta
       </button>
@@ -86,7 +89,7 @@
     </button>
     <button class="nav-item" data-section="comentarios">
       <span>Comentarios</span>
-      <span class="nav-badge" id="badgeComentarios" title="Comentarios pendientes de moderación">—</span>
+      <span class="nav-badge" id="badgeComentarios" title="Total de comentarios">—</span>
     </button>
     <button class="nav-item" data-section="anuncios">
       <span>Publicidad</span>
@@ -247,8 +250,7 @@
 
       <section class="section" data-view="comentarios">
         <div class="tabs">
-          <button class="tab-btn active" data-tab="pendiente">Pendientes</button>
-          <button class="tab-btn" data-tab="aprobado">Aprobados</button>
+          <button class="tab-btn active" data-tab="aprobado">Publicados</button>
           <button class="tab-btn" data-tab="rechazado">Rechazados</button>
         </div>
         <div class="comment-list" id="comentariosList"></div>

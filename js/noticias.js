@@ -376,6 +376,8 @@
             user_id: user.id,
             autor: autor,
             contenido: texto,
+            estado: "aprobado",
+            rechazado: false,
             ...(respuestaA ? { parent_id: respuestaA.id } : {})
           }]);
 
@@ -383,7 +385,7 @@
 
         textarea.value = "";
         contador.textContent = "0 / 500 caracteres";
-        avisoModeracion.textContent = "Tu comentario está pendiente de aprobación.";
+        avisoModeracion.textContent = "Tu comentario se publicó.";
         var listaBox = document.getElementById("lista-comentarios");
         var tituloH2 = document.getElementById("comentarios-titulo");
         await cargarListaComentarios(noticiaId, sesionUsuario, listaBox, tituloH2);

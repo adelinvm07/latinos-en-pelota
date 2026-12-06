@@ -193,6 +193,9 @@ const SUPABASE_URL = 'https://<your-project>.supabase.co';
 const SUPABASE_ANON_KEY = '<your-anon-key>';
 ```
 
+### Inicio de sesión con Google
+Para habilitar el botón «Continuar con Google», activa Google en **Supabase → Authentication → Sign In / Providers** y configura el OAuth Client ID y Client Secret de Google. En Google Cloud, registra como URI de redirección autorizada la URL de callback que muestra Supabase (`https://<project-ref>.supabase.co/auth/v1/callback`). En Supabase, añade la dirección del sitio y la ruta `Panel-de-admin.html` a las URL de redirección permitidas, incluyendo las variantes locales usadas durante desarrollo. Tras autorizar, Supabase proporciona la foto de perfil de Google en los metadatos de la cuenta cuando está disponible; el formulario de comentarios la muestra automáticamente.
+
 ### Database Schema Requirements
 For a custom deployment, ensure your Supabase instance contains the following resources:
 - **Tables**:
@@ -219,7 +222,7 @@ Aplica la migración `supabase/migrations/20261129000100_editores_y_autoria.sql`
 
 En **Panel de Administración → Usuarios**, un administrador puede dar o quitar el rol de editor. La cuenta debe renovar su sesión para que el cambio aparezca en el panel. Un editor puede leer noticias públicas y gestionar sus propios borradores y publicaciones. La firma se toma del nombre de su perfil al crear la noticia. Las noticias anteriores a la migración conservan la firma «Redacción» mientras no se les asigne un autor.
 
-El **Panel de Edición** permite ver noticias públicas, editar noticias propias y moderar sus comentarios. Aplica después la migración `supabase/migrations/20261129000200_moderacion_editores.sql` para habilitar la moderación. Los comentarios nuevos se publican tras su aprobación. Rechazar un comentario lo oculta y permite aprobarlo más adelante.
+El **Panel de Edición** permite ver noticias públicas, editar noticias propias y gestionar los comentarios de sus noticias. Aplica después la migración `supabase/migrations/20261129000200_moderacion_editores.sql` para habilitar estas funciones, y luego `supabase/migrations/20261206000100_comentarios_publicacion_directa.sql` para que los comentarios se publiquen automáticamente. Esta última también publica los comentarios pendientes existentes; los rechazados permanecen ocultos. Administradores y editores todavía pueden rechazar comentarios publicados desde el panel.
 
 ## Fotos y videos en noticias
 
