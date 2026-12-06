@@ -464,11 +464,11 @@ main.portal-main .portal-contenido > .grid > .sin-resultados {
 /* ---------- Pie de página ---------- */
 footer {
   position: relative;
-  margin-top: 24px;
-  padding: 36px 20px 32px;
+  margin-top: 20px;
+  padding: 20px;
   background: #0F1E34;
   color: #8fa0bb;
-  line-height: 1.9;
+  line-height: 1.7;
 }
 
 footer a {
@@ -488,8 +488,8 @@ footer .redes-sociales {
   display: flex;
   justify-content: center;
   gap: 12px;
-  margin: 0 -20px 18px;
-  padding: 10px 20px;
+  margin: 0 -20px 10px;
+  padding: 6px 20px;
   background-color: #0F1E34;
 }
 
