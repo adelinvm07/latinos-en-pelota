@@ -370,8 +370,11 @@ main.portal-main:not(.sin-hero) .portal-inferior > .portal-contenido > .grid > .
   justify-self: center;
 }
 main.portal-main:not(.sin-hero) .portal-inferior > .portal-contenido > .grid > .ad-banner img {
-  height: clamp(100px, 9vw, 130px);
-  max-height: none;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: clamp(110px, 12vw, 150px);
+  object-fit: contain;
 }
 main.portal-main .portal-inferior > #sidebar-anuncios {
   grid-column: auto;
@@ -461,8 +464,11 @@ main.portal-main.filtrada-por-fecha .portal-contenido > .grid > .ad-banner {
 }
 
 main.portal-main.filtrada-por-fecha .portal-contenido > .grid > .ad-banner img {
-  height: clamp(100px, 9vw, 130px);
-  max-height: none;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: clamp(110px, 12vw, 150px);
+  object-fit: contain;
 }
 
 @media (max-width: 560px) {
@@ -778,13 +784,22 @@ article.story .media video {
   border: 1px solid var(--line, #e7e9ee);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
-.ad-banner a { display: block; position: relative; }
+.ad-banner a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: clamp(100px, 9vw, 130px);
+  padding: 8px 14px;
+  background: #fff;
+}
 .ad-banner img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
-  max-height: 200px;            /* un banner ancho se ve completo; una foto alta se recorta */
-  object-fit: cover;
+  max-height: 150px;
+  object-fit: contain;
 }
 .ad-banner-etiqueta {
   position: absolute;
@@ -1046,10 +1061,25 @@ article.story .media video {
 .destacadas-mosaico { --alto-banner: 130px; }
 .destacadas-mosaico .ad-banner img {
   aspect-ratio: auto;
-  height: var(--alto-banner);
+  width: auto;
+  max-width: 100%;
+  height: auto;
   min-height: 0;
-  max-height: none;
-  object-fit: cover;
+  max-height: var(--alto-banner);
+  object-fit: contain;
+}
+
+main.portal-main.filtrada-por-categoria #sidebar-anuncios .ad-banner a {
+  display: block;
+  min-height: 0;
+  padding: 0;
+}
+main.portal-main.filtrada-por-categoria .portal-contenido > .grid > .ad-banner img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 120px;
+  object-fit: contain;
 }
 
 /* Tarjetas de nuevo a su tamaño normal */
