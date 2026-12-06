@@ -540,7 +540,13 @@ document.addEventListener("DOMContentLoaded", async function () {
   try {
     const { data, error } = await auth.getSession();
     if (error) throw error;
-    mostrarCuenta(data.session);
+    let session = data.session;
+    if (session) {
+      const { data: renovada, error: errorRenovacion } = await auth.refreshSession();
+      if (errorRenovacion) throw errorRenovacion;
+      session = renovada.session;
+    }
+    mostrarCuenta(session);
   } catch (err) {
     console.error("Error al verificar la sesión:", err);
   }

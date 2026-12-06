@@ -1120,7 +1120,7 @@
         return;
       }
 
-      showToast("Rol actualizado", "La cuenta debe cerrar sesión y volver a entrar para actualizar sus permisos.", "success");
+      showToast("Rol actualizado", "La cuenta debe recargar el sitio para actualizar sus permisos.", "success");
     } catch (err) {
       console.error("Error al cambiar el rol:", err);
       showToast("Error", err.code === "42501" ? "No tienes permiso para cambiar el rol de esta cuenta." : "No se pudo cambiar el rol. Inténtalo de nuevo.", "error");
