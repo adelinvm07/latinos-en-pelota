@@ -9,7 +9,6 @@
     noticiasEstado: "todos",
     noticiasPage: 1,
     noticiasTotal: 0,
-    comentariosTab: "aprobado",
     comentariosQuery: "",
     comentariosTotal: null,
     editingCatId: null,
@@ -818,20 +817,6 @@
     }
   }
 
-  window.rechazarComentario = async function (id) {
-    try {
-      var { error } = esEditor
-        ? await window.supabase.rpc("moderar_comentario_editor", { p_id: id, p_aprobar: false })
-        : await window.supabase.from("comentarios").update({ rechazado: true }).eq("id", id).select("id").single();
-      if (error) throw error;
-      showToast("Rechazado", "El comentario queda oculto del portal.", "success");
-      await cargarComentariosDesdeSupabase();
-    } catch (err) {
-      console.error("Error al rechazar el comentario:", err);
-      showToast("Error", "No se pudo rechazar el comentario.", "error");
-    }
-  };
-
   window.eliminarComentarioAdmin = async function (id) {
     if (esEditor) return;
     if (!confirm("¿Deseas eliminar este comentario?")) return;
@@ -855,13 +840,6 @@
     var list = document.getElementById("comentariosList");
     if (!list) return;
     var query = state.comentariosQuery.trim().toLowerCase();
-    var etiquetas = { aprobado: "Publicados", rechazado: "Rechazados" };
-    document.querySelectorAll(".tab-btn").forEach(function (btn) {
-      var tab = btn.dataset.tab;
-      btn.classList.toggle("active", tab === state.comentariosTab);
-      var total = comentarios.filter(function (c) { return c.estado === tab; }).length;
-      btn.textContent = errorCargaComentarios ? etiquetas[tab] : etiquetas[tab] + " (" + total + ")";
-    });
     if (errorCargaComentarios) {
       list.innerHTML = '<div class="empty-state"><p role="status">' + escapeHtml(errorCargaComentarios) +
         '</p><button type="button" class="btn btn-ghost" data-reintentar-comentarios>Reintentar</button></div>';
@@ -869,19 +847,16 @@
       return;
     }
     var filtrados = comentarios.filter(function (c) {
-      if (c.estado !== state.comentariosTab) return false;
+      if (c.estado !== "aprobado") return false;
       return !query || [c.autor, c.texto, c.articulo].some(function (v) { return (v || "").toLowerCase().indexOf(query) !== -1; });
     });
     if (!filtrados.length) {
-      var mensaje = query ? "Ningún comentario coincide con la búsqueda." : comentarios.length ? "Todavía no hay comentarios " + etiquetas[state.comentariosTab].toLowerCase() + "." : "Aún no hay comentarios.";
+      var mensaje = query ? "Ningún comentario coincide con la búsqueda." : "Aún no hay comentarios publicados.";
       list.innerHTML = '<div class="empty-state"><p>' + mensaje + '</p></div>';
       return;
     }
     list.innerHTML = filtrados.map(function (item) {
       var acciones = "";
-      if (item.estado !== "rechazado") {
-        acciones += '<button class="btn btn-danger btn-sm" onclick="rechazarComentario(' + item.id + ')">Rechazar</button>';
-      }
       if (!esEditor) {
         acciones += '<button class="btn btn-danger btn-sm" onclick="eliminarComentarioAdmin(' + item.id + ')">Eliminar</button>';
       }
@@ -1529,13 +1504,6 @@
         renderNoticias();
       });
     }
-
-    document.querySelectorAll(".tab-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        state.comentariosTab = btn.dataset.tab;
-        renderComentarios();
-      });
-    });
 
     var prevBtn = document.getElementById("noticiasPrev");
     if (prevBtn) {
