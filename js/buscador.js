@@ -499,41 +499,39 @@
 
 document.addEventListener("DOMContentLoaded", async function () {
   const acceso = document.getElementById("btnPanelAdmin");
-  const enlaceCuenta = document.getElementById("enlaceCuenta");
-  const salidaCuenta = document.getElementById("salidaCuenta");
-  const cerrarSesion = document.getElementById("cerrarSesion");
+  const cerrarSesionHeader = document.getElementById("cerrarSesionHeader");
   const auth = window.supabase?.auth;
   if (!auth || !acceso) return;
 
   function mostrarCuenta(session) {
     const rol = session?.user?.app_metadata?.role;
     const esEditor = rol === "editor";
-    const tienePanel = esEditor || rol === "admin";
-    const destino = esEditor ? "Panel-de-editor.html" : "Panel-de-admin.html";
-    const etiqueta = esEditor ? "Panel editor" : tienePanel ? "Panel Admin" : "Iniciar sesión";
+    const esAdmin = rol === "admin";
+    const destino = esEditor ? "Panel-de-editor.html" : esAdmin ? "Panel-de-admin.html" : session ? "mi-perfil.html" : "Panel-de-admin.html";
+    const etiqueta = esEditor ? "Panel editor" : esAdmin ? "Panel Admin" : session ? "Mi perfil" : "Iniciar sesión";
 
     acceso.href = destino;
     acceso.textContent = etiqueta;
-    if (enlaceCuenta) {
-      enlaceCuenta.href = destino;
-      enlaceCuenta.textContent = etiqueta;
-      enlaceCuenta.hidden = Boolean(session) && !tienePanel;
+    if (cerrarSesionHeader) {
+      cerrarSesionHeader.hidden = !session;
+      cerrarSesionHeader.style.display = session ? "inline-block" : "none";
     }
-    if (salidaCuenta) salidaCuenta.hidden = !session;
   }
 
-  if (cerrarSesion) {
-    cerrarSesion.addEventListener("click", async function (evento) {
-      evento.preventDefault();
-      try {
-        const { error } = await auth.signOut({ scope: "local" });
-        if (error) throw error;
-        mostrarCuenta(null);
-      } catch (err) {
-        console.error("Error al cerrar sesión:", err);
-        alert("No se pudo cerrar la sesión. Inténtalo de nuevo.");
-      }
-    });
+  async function cerrarSesionActual(evento) {
+    evento.preventDefault();
+    try {
+      const { error } = await auth.signOut({ scope: "local" });
+      if (error) throw error;
+      mostrarCuenta(null);
+    } catch (err) {
+      console.error("Error al cerrar sesión:", err);
+      alert("No se pudo cerrar la sesión. Inténtalo de nuevo.");
+    }
+  }
+
+  if (cerrarSesionHeader) {
+    cerrarSesionHeader.addEventListener("click", cerrarSesionActual);
   }
 
   auth.onAuthStateChange((_evento, session) => mostrarCuenta(session));
