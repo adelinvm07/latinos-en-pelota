@@ -177,6 +177,13 @@
   font-weight: 700;
 }
 
+.comentario-avatar--compact {
+  flex-basis: 32px;
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
+
 .comentario-avatar img {
   position: absolute;
   inset: 0;
