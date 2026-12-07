@@ -118,11 +118,7 @@
     return (
       '<a class="ad-card-lateral" href="' + escapeHtml(ad.enlace_url) + '" target="_blank" rel="noopener noreferrer">' +
         '<span class="ad-label">PUBLICIDAD</span>' +
-        '<img class="ad-card-lateral-imagen" src="' + escapeHtml(ad.imagen_url) + '" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + IMAGEN_PLACEHOLDER + '\'">' +
-        '<div class="ad-card-lateral-texto">' +
-          '<h3>' + escapeHtml(ad.titulo) + '</h3>' +
-          '<span class="btn-ad">Ver oferta</span>' +
-        '</div>' +
+        '<img class="ad-card-lateral-imagen" src="' + escapeHtml(ad.imagen_url) + '" alt="' + escapeHtml(ad.titulo) + '" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + IMAGEN_PLACEHOLDER + '\'">' +
       '</a>'
     );
   }

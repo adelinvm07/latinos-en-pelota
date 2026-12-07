@@ -450,7 +450,7 @@ main.portal-main .portal-contenido > .grid > .sin-resultados {
 
 /* Anuncios laterales: mismas esquinas que la tarjeta */
 .noticia-sidebar-ad .ad-card-lateral {
-  border-radius: var(--le-radius-ad);
+  border-radius: 16px;
 }
 
 @media (max-width: 640px) {
