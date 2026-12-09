@@ -568,6 +568,31 @@ main.portal-main.filtrada-por-fecha .portal-contenido > .grid > .ad-banner img {
   color: #fff;
   box-shadow: 0 3px 12px rgba(15, 26, 46, 0.1);
 }
+.destacada-vacia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed #cbd3df;
+  background: linear-gradient(135deg, #e9edf4, #f6f7fa);
+  color: #526078;
+  box-shadow: none;
+}
+.destacada-vacia-contenido {
+  width: 100%;
+  padding: 24px;
+  text-align: center;
+}
+.destacada-vacia h3 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(18px, 2vw, 26px);
+}
+.destacada-vacia p {
+  margin: 8px 0 0;
+  color: #6b7688;
+  font-size: 14px;
+}
+.destacada-secundaria.destacada-vacia h3 { font-size: 15px; }
 .destacada-principal { grid-column: 1 / -1; min-height: 380px; }
 .destacada-enlace {
   display: flex;
@@ -611,18 +636,6 @@ main.portal-main.filtrada-por-fecha .portal-contenido > .grid > .ad-banner img {
     grid-column: 1;
     grid-row: 1 / span 2;
   }
-  .destacadas-mosaico[data-total="4"] .destacada-tarjeta:last-child {
-    grid-column: 2 / span 2;
-  }
-  .destacadas-mosaico[data-total="3"] .destacada-tarjeta:not(.destacada-principal) {
-    grid-column: 2 / span 2;
-  }
-  .destacadas-mosaico[data-total="2"] .destacada-tarjeta:last-child {
-    grid-column: 2 / span 2;
-    grid-row: 1 / span 2;
-  }
-  .destacadas-mosaico[data-total="1"] { grid-template-columns: minmax(0, 1fr); }
-  .destacadas-mosaico[data-total="1"] .destacada-principal { grid-row: 1; }
 }
 @media (max-width: 640px) {
   .destacada-principal { min-height: 320px; }
@@ -1019,6 +1032,28 @@ main.portal-main.filtrada-por-categoria .portal-contenido > .grid > .ad-banner i
 }
 @media (max-width: 899px) {
   .destacadas-mosaico { --alto-banner: 100px; }
+}
+
+@media (min-width: 900px) {
+  .destacadas-mosaico {
+    grid-template-columns: minmax(0, 1.8fr) repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(205px, auto) minmax(205px, auto);
+    height: auto;
+  }
+  .destacadas-mosaico .destacada-principal,
+  .destacadas-mosaico.con-banner-medio .destacada-principal {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+  .destacadas-mosaico .destacada-secundaria-1 { grid-column: 2; grid-row: 1; }
+  .destacadas-mosaico .destacada-secundaria-2 { grid-column: 3; grid-row: 1; }
+  .destacadas-mosaico .destacada-secundaria-3 { grid-column: 2; grid-row: var(--fila-inferior, 2); }
+  .destacadas-mosaico .destacada-secundaria-4 { grid-column: 3; grid-row: var(--fila-inferior, 2); }
+  .destacadas-mosaico.con-banner-medio {
+    grid-template-rows: minmax(205px, auto) repeat(var(--banners), auto) minmax(205px, auto);
+  }
+  .destacadas-mosaico .ad-banner-medio-1 { grid-column: 2 / span 2; grid-row: 2; }
+  .destacadas-mosaico .ad-banner-medio-2 { grid-column: 2 / span 2; grid-row: 3; }
 }
 
 @media (min-width: 720px) and (max-width: 900px) {
