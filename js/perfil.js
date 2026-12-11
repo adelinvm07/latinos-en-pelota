@@ -14,6 +14,7 @@
   const guardarContrasena = document.getElementById("guardarContrasena");
   const estadoContrasena = document.getElementById("estadoContrasena");
   const avisoCuentaExterna = document.getElementById("avisoCuentaExterna");
+  const enlaceCuentaExterna = document.getElementById("enlaceCuentaExterna");
   const cambioContrasenaAyuda = document.getElementById("cambio-contrasena-ayuda");
   const mostrarContrasenas = document.getElementById("mostrarContrasenas");
 
@@ -66,12 +67,18 @@
     return proveedor === "google" ? "Google" : (proveedor || "el proveedor externo");
   }
 
-  function mostrarSoloAviso(mensaje) {
+  function mostrarSoloAviso(mensaje, enlace) {
     if (formContrasena) formContrasena.hidden = true;
     if (cambioContrasenaAyuda) cambioContrasenaAyuda.hidden = true;
     if (avisoCuentaExterna) {
       avisoCuentaExterna.hidden = false;
       avisoCuentaExterna.textContent = mensaje;
+    }
+    if (enlaceCuentaExterna) {
+      const mostrarEnlace = Boolean(enlace);
+      enlaceCuentaExterna.hidden = !mostrarEnlace;
+      enlaceCuentaExterna.style.display = mostrarEnlace ? "inline-flex" : "none";
+      if (mostrarEnlace) enlaceCuentaExterna.href = enlace;
     }
     camposContrasena(false);
     pintarEstado(estadoContrasena, "");
@@ -81,6 +88,10 @@
     if (formContrasena) formContrasena.hidden = false;
     if (cambioContrasenaAyuda) cambioContrasenaAyuda.hidden = false;
     if (avisoCuentaExterna) avisoCuentaExterna.hidden = true;
+    if (enlaceCuentaExterna) {
+      enlaceCuentaExterna.hidden = true;
+      enlaceCuentaExterna.style.display = "none";
+    }
     camposContrasena(true);
     pintarEstado(estadoContrasena, "");
   }
@@ -99,8 +110,11 @@
     }
 
     if (!tieneContrasenaLocal(user)) {
-      mostrarSoloAviso("Tu cuenta inicia sesión con " + describirProveedor(user) +
-        ". La contraseña se gestiona desde ese proveedor.");
+      const proveedor = describirProveedor(user);
+      mostrarSoloAviso(
+        "Tu cuenta inicia sesión con " + proveedor + ". La contraseña se gestiona desde ese proveedor.",
+        proveedor === "Google" ? "https://myaccount.google.com/security" : null
+      );
       return;
     }
 

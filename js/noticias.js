@@ -28,6 +28,20 @@
     return d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
   }
 
+  function obtenerImagenPerfil(user) {
+    var metadata = user.user_metadata || {};
+    var imagenPerfil = metadata.avatar_url || metadata.picture;
+    if (!imagenPerfil) return null;
+
+    try {
+      var urlPerfil = new URL(imagenPerfil);
+      if (urlPerfil.protocol === "https:") return urlPerfil.href;
+    } catch (e) {
+      console.warn("La URL de la foto de perfil no es válida:", e);
+    }
+    return null;
+  }
+
   function crearAvatarComentario(user, nombre) {
     var avatar = document.createElement("span");
     avatar.className = "comentario-avatar";
@@ -54,18 +68,10 @@
     });
     avatar.appendChild(imagen);
 
-    var metadata = user.user_metadata || {};
-    var imagenPerfil = metadata.avatar_url || metadata.picture;
+    var imagenPerfil = obtenerImagenPerfil(user);
     if (imagenPerfil) {
-      try {
-        var urlPerfil = new URL(imagenPerfil);
-        if (urlPerfil.protocol === "https:") {
-          imagen.src = urlPerfil.href;
-          return avatar;
-        }
-      } catch (e) {
-        console.warn("La URL de la foto de perfil no es válida:", e);
-      }
+      imagen.src = imagenPerfil;
+      return avatar;
     }
 
     var correo = (user.email || "").trim().toLowerCase();
@@ -112,11 +118,7 @@
     return (
       '<a class="ad-card-lateral" href="' + escapeHtml(ad.enlace_url) + '" target="_blank" rel="noopener noreferrer">' +
         '<span class="ad-label">PUBLICIDAD</span>' +
-        '<img class="ad-card-lateral-imagen" src="' + escapeHtml(ad.imagen_url) + '" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + IMAGEN_PLACEHOLDER + '\'">' +
-        '<div class="ad-card-lateral-texto">' +
-          '<h3>' + escapeHtml(ad.titulo) + '</h3>' +
-          '<span class="btn-ad">Ver oferta</span>' +
-        '</div>' +
+        '<img class="ad-card-lateral-imagen" src="' + escapeHtml(ad.imagen_url) + '" alt="' + escapeHtml(ad.titulo) + '" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + IMAGEN_PLACEHOLDER + '\'">' +
       '</a>'
     );
   }
@@ -368,6 +370,7 @@
         var user = sesionUsuario.user;
         var autor = (user.user_metadata && (user.user_metadata.nombre || user.user_metadata.full_name))
           || (user.email ? user.email.split("@")[0] : "Lector");
+        var avatarUrl = obtenerImagenPerfil(user);
 
         var { error } = await window.supabase
           .from("comentarios")
@@ -375,6 +378,7 @@
             noticia_id: noticiaId,
             user_id: user.id,
             autor: autor,
+            avatar_url: avatarUrl,
             contenido: texto,
             estado: "aprobado",
             rechazado: false,
@@ -391,7 +395,9 @@
         await cargarListaComentarios(noticiaId, sesionUsuario, listaBox, tituloH2);
       } catch (err) {
         console.error("Error al publicar comentario:", err);
-        alert("No se pudo enviar el comentario. Inténtalo de nuevo.");
+        alert(err && (err.code === "42501" || err.code === "42703" || err.code === "PGRST204")
+          ? "La base de datos aún necesita la migración database/migrations/20261206000100_comentarios_publicacion_directa.sql para permitir publicaciones directas y guardar fotos de perfil."
+          : "No se pudo enviar el comentario. Inténtalo de nuevo.");
       } finally {
         btn.disabled = false;
         btn.textContent = respuestaA ? "Publicar respuesta" : "Publicar Comentario";
@@ -412,18 +418,38 @@
     if (!listaBox) return;
     var version = ++versionComentarios;
     try {
-      var resultado = await window.supabase.from("comentarios")
-        .select("id, noticia_id, user_id, autor, contenido, created_at, parent_id")
-        .eq("noticia_id", noticiaId).eq("rechazado", false)
-        .or("estado.eq.aprobado,estado.is.null").order("created_at", { ascending: false });
-      var interacciones = true;
+      function consultarComentarios(incluirFoto, incluirRespuestas) {
+        var columnas = ["id", "noticia_id", "user_id", "autor"];
+        if (incluirFoto) columnas.push("avatar_url");
+        columnas.push("contenido", "created_at");
+        if (incluirRespuestas) columnas.push("parent_id");
+        return window.supabase.from("comentarios")
+          .select(columnas.join(", "))
+          .eq("noticia_id", noticiaId).eq("rechazado", false)
+          .or("estado.eq.aprobado,estado.is.null").order("created_at", { ascending: false });
+      }
+
+      function columnaFaltante(error, columna) {
+        return error && (error.code === "42703" || error.code === "PGRST204")
+          && String(error.message || "").toLowerCase().includes(columna);
+      }
+
+      var incluirFoto = true;
+      var incluirRespuestas = true;
+      var resultado = await consultarComentarios(incluirFoto, incluirRespuestas);
+      if (columnaFaltante(resultado.error, "avatar_url")) {
+        incluirFoto = false;
+        resultado = await consultarComentarios(incluirFoto, incluirRespuestas);
+      }
+      if (columnaFaltante(resultado.error, "parent_id")) {
+        incluirRespuestas = false;
+        resultado = await consultarComentarios(incluirFoto, incluirRespuestas);
+      }
+      var interacciones = incluirRespuestas;
       if (resultado.error && (resultado.error.code === "42703" || resultado.error.code === "PGRST204")) {
         // Compatibilidad con bases sin la columna de respuestas.
         interacciones = false;
-        resultado = await window.supabase.from("comentarios")
-          .select("id, noticia_id, user_id, autor, contenido, created_at")
-          .eq("noticia_id", noticiaId).eq("rechazado", false)
-          .or("estado.eq.aprobado,estado.is.null").order("created_at", { ascending: false });
+        resultado = await consultarComentarios(incluirFoto, false);
       }
       if (resultado.error) throw resultado.error;
       var comentarios = resultado.data || [];
@@ -479,7 +505,16 @@
         var fechaEl = document.createElement("span");
         fechaEl.className = "comentario-fecha";
         fechaEl.textContent = formatearFecha(c.created_at);
-        headerEl.append(autorEl, fechaEl);
+        var avatarUser = c.avatar_url
+          ? { user_metadata: { avatar_url: c.avatar_url } }
+          : currentUser && currentUser.id === c.user_id ? currentUser : { user_metadata: {} };
+        var identidadEl = document.createElement("span");
+        identidadEl.className = "comentario-identidad";
+        var avatarEl = crearAvatarComentario(avatarUser, c.autor || "Lector");
+        avatarEl.classList.add("comentario-avatar--compact");
+        identidadEl.appendChild(avatarEl);
+        identidadEl.appendChild(autorEl);
+        headerEl.append(identidadEl, fechaEl);
         itemEl.appendChild(headerEl);
         var padre = porId.get(String(c.parent_id));
         if (padre) {

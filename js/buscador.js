@@ -7,6 +7,7 @@
   var textoBusqueda = "";
   var filtroFechaActivo = "todas";
   var visitaRegistrada = false;
+  var noticiasCargadas = false;
 
   var contenedorTabs = document.getElementById("contenedor-tabs");
   var inputBusqueda = document.querySelector(".search-box input");
@@ -112,9 +113,9 @@
   }
 
   // Banner horizontal: la imagen del anuncio se muestra completa y es el enlace
-  function htmlBanner(ad) {
+  function htmlBanner(ad, clase) {
     return (
-      '<div class="ad-banner">' +
+      '<div class="ad-banner' + (clase ? ' ' + clase : '') + '">' +
         '<a href="' + escapeHtml(ad.enlace_url) + '" target="_blank" rel="noopener noreferrer sponsored">' +
           '<span class="ad-banner-etiqueta">PUBLICIDAD</span>' +
           '<img src="' + escapeHtml(ad.imagen_url) + '" alt="' + escapeHtml(ad.titulo) + '" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + IMAGEN_PLACEHOLDER + '\'">' +
@@ -155,6 +156,7 @@
         };
       });
 
+      noticiasCargadas = true;
       aplicarFiltros();
 
     } catch (err) {
@@ -238,10 +240,18 @@
     renderizarAnunciosCategoria();
 
     var destacadas = lista.filter(function (n) { return n.esDestacada; }).slice(0, 5);
-    if (!destacadas.length && lista.length) destacadas = [lista[0]];
+    if (destacadas.length < 5) {
+      var idsDestacadasDisponibles = new Set(destacadas.map(function (n) { return n.id; }));
+      lista.some(function (noticia) {
+        if (idsDestacadasDisponibles.has(noticia.id)) return false;
+        destacadas.push(noticia);
+        idsDestacadasDisponibles.add(noticia.id);
+        return destacadas.length === 5;
+      });
+    }
 
     var mostrarHero = categoriaActiva === null && textoBusqueda.length === 0 &&
-                      filtroFechaActivo === "todas" && destacadas.length > 0;
+                      filtroFechaActivo === "todas";
     var mainEl = document.querySelector("main");
     if (mainEl) {
       mainEl.classList.toggle("sin-hero", !mostrarHero);
@@ -253,9 +263,22 @@
     if (mosaicoDestacadas) {
       mosaicoDestacadas.setAttribute("aria-busy", "false");
       mosaicoDestacadas.dataset.total = String(mostrarHero ? destacadas.length : 0);
-      mosaicoDestacadas.innerHTML = mostrarHero ? destacadas.map(function (n, index) {
+      var espaciosMosaico = destacadas.slice();
+      while (espaciosMosaico.length < 5) espaciosMosaico.push(null);
+      mosaicoDestacadas.innerHTML = mostrarHero ? espaciosMosaico.map(function (n, index) {
+        var claseTarjeta = 'destacada-tarjeta' +
+          (index === 0 ? ' destacada-principal' : ' destacada-secundaria destacada-secundaria-' + index);
+        if (!n) {
+          return (
+            '<article class="' + claseTarjeta + ' destacada-vacia"' +
+              (index === 0
+                ? '><div class="destacada-vacia-contenido"><h3>Aún no hay noticias publicadas</h3></div>'
+                : ' aria-hidden="true"') +
+            '></article>'
+          );
+        }
         return (
-          '<article class="destacada-tarjeta' + (index === 0 ? ' destacada-principal' : '') + '">' +
+          '<article class="' + claseTarjeta + '">' +
             '<a class="destacada-enlace" href="' + urlNoticia(n) + '">' +
               (n.video ? videoTarjeta(n.video, "destacada-imagen") :
                 '<img class="destacada-imagen" src="' + escapeHtml(n.imagen) + '" alt="" loading="' + (index === 0 ? 'eager' : 'lazy') + '" decoding="async" onerror="this.onerror=null;this.src=\'' + IMAGEN_PLACEHOLDER + '\'">') +
@@ -277,15 +300,17 @@
     if (mosaicoDestacadas) {
       mosaicoDestacadas.classList.remove("con-banner-medio");
       mosaicoDestacadas.style.removeProperty("--banners");
+      mosaicoDestacadas.style.removeProperty("--fila-inferior");
     }
-    if (mostrarHero && mosaicoDestacadas && destacadas.length >= 4 && anunciosPortada.length) {
-      var segundaNoticiaSecundaria = mosaicoDestacadas.children[2];
-      if (segundaNoticiaSecundaria) {
-        anunciosMedio = anunciosPortada.slice(0, ANUNCIOS_EN_MEDIO);
-        segundaNoticiaSecundaria.insertAdjacentHTML("afterend", anunciosMedio.map(htmlBanner).join(""));
-        mosaicoDestacadas.classList.add("con-banner-medio");
-        mosaicoDestacadas.style.setProperty("--banners", String(anunciosMedio.length));
-      }
+    if (mostrarHero && mosaicoDestacadas && anunciosPortada.length) {
+      var tarjetaAnclajeAnuncios = mosaicoDestacadas.children[2];
+      anunciosMedio = anunciosPortada.slice(0, ANUNCIOS_EN_MEDIO);
+      tarjetaAnclajeAnuncios.insertAdjacentHTML("afterend", anunciosMedio.map(function (anuncio, index) {
+        return htmlBanner(anuncio, "ad-banner-medio-" + (index + 1));
+      }).join(""));
+      mosaicoDestacadas.classList.add("con-banner-medio");
+      mosaicoDestacadas.style.setProperty("--banners", String(anunciosMedio.length));
+      mosaicoDestacadas.style.setProperty("--fila-inferior", String(anunciosMedio.length + 2));
     }
     // Los demás anuncios (si hay) van entre las noticias de la cuadrícula de abajo
     var anunciosGrid = categoriaActiva === null
@@ -434,7 +459,7 @@
       });
 
       // Si las noticias ya estaban pintadas, se vuelve a pintar para insertar los banners
-      if (todasLasNoticias.length) aplicarFiltros();
+      if (noticiasCargadas) aplicarFiltros();
 
     } catch (e) {
       console.warn("No se pudieron cargar anuncios dinámicos de Supabase:", e);
@@ -475,7 +500,7 @@
     inicializarEventos();
     await Promise.all([cargarNoticias(), cargarAnuncios()]);
     // Garantiza que, cargue primero lo que cargue, los anuncios aparezcan en el mosaico
-    if (todasLasNoticias.length) aplicarFiltros();
+    if (noticiasCargadas) aplicarFiltros();
     window.addEventListener("preferencias-cookies", aplicarPreferenciasPortada);
     aplicarPreferenciasPortada();
   }
@@ -499,41 +524,39 @@
 
 document.addEventListener("DOMContentLoaded", async function () {
   const acceso = document.getElementById("btnPanelAdmin");
-  const enlaceCuenta = document.getElementById("enlaceCuenta");
-  const salidaCuenta = document.getElementById("salidaCuenta");
-  const cerrarSesion = document.getElementById("cerrarSesion");
+  const cerrarSesionHeader = document.getElementById("cerrarSesionHeader");
   const auth = window.supabase?.auth;
   if (!auth || !acceso) return;
 
   function mostrarCuenta(session) {
     const rol = session?.user?.app_metadata?.role;
     const esEditor = rol === "editor";
-    const tienePanel = esEditor || rol === "admin";
-    const destino = esEditor ? "Panel-de-editor.html" : "Panel-de-admin.html";
-    const etiqueta = esEditor ? "Panel editor" : tienePanel ? "Panel Admin" : "Iniciar sesión";
+    const esAdmin = rol === "admin";
+    const destino = esEditor ? "Panel-de-editor.html" : esAdmin ? "Panel-de-admin.html" : session ? "mi-perfil.html" : "Panel-de-admin.html";
+    const etiqueta = esEditor ? "Panel editor" : esAdmin ? "Panel Admin" : session ? "Mi perfil" : "Iniciar sesión";
 
     acceso.href = destino;
     acceso.textContent = etiqueta;
-    if (enlaceCuenta) {
-      enlaceCuenta.href = destino;
-      enlaceCuenta.textContent = etiqueta;
-      enlaceCuenta.hidden = Boolean(session) && !tienePanel;
+    if (cerrarSesionHeader) {
+      cerrarSesionHeader.hidden = !session;
+      cerrarSesionHeader.style.display = session ? "inline-block" : "none";
     }
-    if (salidaCuenta) salidaCuenta.hidden = !session;
   }
 
-  if (cerrarSesion) {
-    cerrarSesion.addEventListener("click", async function (evento) {
-      evento.preventDefault();
-      try {
-        const { error } = await auth.signOut({ scope: "local" });
-        if (error) throw error;
-        mostrarCuenta(null);
-      } catch (err) {
-        console.error("Error al cerrar sesión:", err);
-        alert("No se pudo cerrar la sesión. Inténtalo de nuevo.");
-      }
-    });
+  async function cerrarSesionActual(evento) {
+    evento.preventDefault();
+    try {
+      const { error } = await auth.signOut({ scope: "local" });
+      if (error) throw error;
+      mostrarCuenta(null);
+    } catch (err) {
+      console.error("Error al cerrar sesión:", err);
+      alert("No se pudo cerrar la sesión. Inténtalo de nuevo.");
+    }
+  }
+
+  if (cerrarSesionHeader) {
+    cerrarSesionHeader.addEventListener("click", cerrarSesionActual);
   }
 
   auth.onAuthStateChange((_evento, session) => mostrarCuenta(session));

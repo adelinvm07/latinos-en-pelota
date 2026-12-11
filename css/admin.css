@@ -900,12 +900,18 @@ button, input, select, textarea { font-family: inherit; }
 .login-wrapper {
   position: fixed;
   inset: 0;
+  overflow-y: auto;
   background: var(--bg);
   z-index: 1000;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 20px;
+}
+
+.login-wrapper > .login-card {
+  margin-top: auto;
+  margin-bottom: auto;
 }
 
 .login-card {
