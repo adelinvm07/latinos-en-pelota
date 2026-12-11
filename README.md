@@ -8,6 +8,10 @@
   <em>"El deporte latino, a otro nivel"</em>
 </p>
 
+<p align="center">
+  <img alt="Licencia: propietaria" src="https://img.shields.io/badge/licencia-propietaria-red">
+</p>
+
 ---
 
 ## Sobre el proyecto
@@ -253,7 +257,11 @@ Para un despliegue personalizado, asegúrate de que tu instancia de Supabase con
 
 ## Licencia y atribución
 
-Este proyecto está desarrollado para el periodismo deportivo y las operaciones editoriales bajo la marca **Latinos en Pelota**. Todos los derechos reservados © 2026.
+Este repositorio es **propietario**. El código fuente se publica únicamente para visualización, demostración y portafolio; no se concede permiso de copia, modificación, distribución ni uso comercial. Consulta el archivo [LICENSE](./LICENSE).
+
+El sistema fue desarrollado por **Lusiany Miguelina Castillo**, **Adelin Vidal Mercedes**, **Robert David Zorrilla** y **Katherine Rashel Ramírez** para su titular, **Manuel Castro**.
+
+El nombre, logotipo, artículos, fotografías y demás contenido editorial de **Latinos en Pelota** son © 2026 y quedan reservados. No forman parte del código fuente.
 
 ## Rol de editor y autoría
 
