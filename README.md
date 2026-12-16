@@ -205,24 +205,6 @@ La carpeta `supabase/migrations/` se mantiene en el entorno local y está exclui
 
 Para aplicar un cambio de base de datos, ejecuta el archivo correspondiente en el **SQL Editor** de Supabase o usa la CLI (`supabase db push`) desde tu copia local. Conserva una copia de seguridad de los scripts fuera del repositorio si necesitas mantener su historial.
 
-### Inicio de sesión con Google
-
-Para habilitar el botón «Continuar con Google», activa Google en **Supabase → Authentication → Sign In / Providers** y configura el Client ID y el Client Secret de Google. En Google Cloud, registra como URI de redirección autorizada la URL de callback que muestra Supabase (`https://<project-ref>.supabase.co/auth/v1/callback`). En Supabase, añade la dirección del sitio y la ruta `Panel-de-admin.html` a las URL de redirección permitidas, incluyendo las variantes locales usadas durante el desarrollo. Tras autorizar, Supabase proporciona la foto de perfil de Google en los metadatos de la cuenta cuando está disponible; el formulario de comentarios la muestra automáticamente.
-
-### Requisitos del esquema de la base de datos
-Para un despliegue personalizado, asegúrate de que tu instancia de Supabase contenga los siguientes recursos:
-- **Tablas**:
-  - `noticias`: Almacena artículos (`id`, `slug`, `titulo`, `subtitulo`, `contenido`, `categoria_id`, `autor_id`, `autor`, `imagen_url`, `portada_video_url`, `es_destacada`, `estado`, `publicado_en`).
-  - `categorias`: Categorías deportivas (`id`, `nombre`, `slug`, `color`).
-  - `comentarios`: Comentarios de lectores (`id`, `noticia_id`, `user_id`, `autor`, `contenido`, `estado`, `created_at`, `parent_id`).
-  - `comentario_likes`: Reacciones de usuarios (`id`, `comentario_id`, `user_id`, `created_at`).
-  - `anuncios`: Banners publicitarios (`id`, `titulo`, `enlace_url`, `imagen_url`, `ubicacion`, `activo`).
-- **Vistas**:
-  - `noticias_publicadas`: Vista filtrada de artículos publicados con relaciones de categoría.
-  - `categorias_con_conteo_noticias`: Vista agregada para el conteo de artículos por categoría.
-- **Almacenamiento**:
-  - Nombre del bucket: `imagenes` (bucket público configurado para subir imágenes).
-
 ---
 
 ## Licencia y atribución
