@@ -190,36 +190,6 @@ latinos-en-pelota-1/
 
 ---
 
-## Primeros pasos
-
-### Requisitos previos
-Para ejecutar o previsualizar este proyecto localmente solo necesitas un navegador web moderno y un servidor HTTP local.
-
-### Configuración local
-1. **Clona el repositorio**:
-   ```bash
-   git clone https://github.com/your-username/latinos-en-pelota-1.git
-   cd latinos-en-pelota-1
-   ```
-
-2. **Inicia un servidor estático local**:
-   Como los navegadores modernos aplican restricciones CORS a los módulos ES y a las solicitudes de scripts desde `file://`, sirve el proyecto con un servidor local:
-   - **Con VS Code**: Abre la carpeta y pulsa **"Go Live"** con la extensión *Live Server*.
-   - **Con Python 3**:
-     ```bash
-     python -m http.server 8000
-     ```
-   - **Con Node.js (`npx`)**:
-     ```bash
-     npx serve .
-     ```
-
-3. **Accede a la aplicación**:
-   - **Portal público**: Abre [http://localhost:8000/index.html](http://localhost:8000/index.html) (o `latinos-en-pelota.html`).
-   - **CMS de administración**: Abre [http://localhost:8000/Panel-de-admin.html](http://localhost:8000/Panel-de-admin.html).
-
----
-
 ## Configuración y backend
 
 La aplicación se comunica con un proyecto de Supabase definido en [js/supabase-config.js](./js/supabase-config.js):
